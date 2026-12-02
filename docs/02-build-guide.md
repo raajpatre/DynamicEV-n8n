@@ -219,6 +219,11 @@ Afterwards, **unpin** the trigger data and delete the `test-1` row.
 
 *What is happening:* you have just played the agent's part yourself. In Phase 3 the AI makes exactly these calls.
 
+**2.12 Publish it.** Click **Publish** (top right; on older versions switch the **Active** toggle on).
+Newer n8n only lets one workflow call another if the called workflow is published, and the agent always runs the
+*published* version. **Publish again every time you change this workflow**, or the agent keeps using the old one.
+(Otherwise the chat ends with "Workflow is not active and cannot be executed".)
+
 ---
 
 ## Phase 3 · Workflow "DynAmic — Agent", basic version (60 min)
@@ -448,4 +453,6 @@ These are your "execution limits" from the course guidelines.
 | `Rate limit reached ... tokens per minute` | Groq free tier. Wait a minute; keep Max Retries at 4 |
 | The agent changes the plan without asking | It can't: changes are only *proposed*. Check `pending` in `trips`; only the gate applies it |
 | Plan looks wrong | Run `node code/test/run_tests.mjs` to confirm the code; check the Data Table row's `position_km` and `road_events` |
+| "Workflow is not active and cannot be executed" | Publish (activate) **DynAmic — Tools**, and publish again after every change to it. If you chat through the chat's own URL instead of **Open chat**, publish **DynAmic — Agent** too |
+| A fix to a tool seems to have no effect | The agent runs the *published* version of DynAmic — Tools: publish again |
 | Start a demo again | Click **New chat** (new session) and, if you like, delete old rows in both tables |
