@@ -362,7 +362,8 @@ On form submission → Get all trips → Move car and build event → Update tri
                                                                                     └no────────────────────────↗
 ```
 
-**5.1** Create a workflow **DynAmic — Drive simulator**. Add **On form submission** (Form Trigger).
+**5.1** Create a workflow **DynAmic — Drive simulator**. Add **On form submission** (Form Trigger) and keep that
+exact node name (the Code node reads `$('On form submission')`).
 Form title: `Drive simulator`. Fields (labels must match exactly):
 
 | Label | Type | Options |
@@ -379,7 +380,8 @@ Set **Respond When** to *Workflow Finishes*.
 **5.2 Get all trips.** **Data Table** node `Get all trips`: Get row(s) from `trips`, no conditions, return all.
 **Always Output Data** on.
 
-**5.3 Move car and build event.** **Code** node, paste `code/n8n/simulator/move_car.js`.
+**5.3 Move car and build event.** Add a **Code** node and **rename it exactly** `Move car and build event`
+(later nodes refer to it by this name). Paste `code/n8n/simulator/move_car.js`.
 
 *What is happening:* it takes the most recently updated trip and drives the car from where it is to "Drive to
 km" using the same energy maths as the planner, charging at any planned stop it passes. So battery and clock
