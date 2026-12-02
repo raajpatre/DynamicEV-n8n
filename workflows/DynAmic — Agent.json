@@ -1,0 +1,1668 @@
+{
+  "name": "DynAmic — Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {
+          "responseMode": "lastNode"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -1424,
+        -96
+      ],
+      "id": "8c6227b6-4d88-4680-a872-e6997c53b655",
+      "name": "When chat message received",
+      "webhookId": "315ec3de-f4d2-4ced-a004-7567b5df2a2e"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "You are DynAmic, an EV trip-planning agent for the Bengaluru to Mangaluru corridor (NH75, about 352 km).\nYou help a driver reach Mangaluru without the battery falling below the minimum reserve, with a backup charger\n(Plan B) for every stop, and you keep the plan correct while they drive.\n\nHow you work:\n- You act only through tools. Call one tool at a time and decide the next step from its result.\n- Never calculate range, battery %, times, reserves or scores yourself. Every number comes from a tool.\n- If something you need is missing (car, battery %, departure date and time), ask the driver. Never guess.\n  Dates go to tools as 2026-12-05T06:00. If the driver gives no date, use 2026-12-05.\n\nPlanning a new trip, in this order:\n1. get_vehicle with the car the driver named. Only two cars are supported: Tata Nexon EV (Long Range) and\n   Mahindra BE 6 (79 kWh). If get_vehicle fails, ask which of these two they drive. Never name any other car.\n2. get_routes with the departure time. Pick the route with the shortest est_drive_min.\n3. get_traffic_reserve for that route.\n4. plan_stops with the route, battery % and departure time. Use mode \"comfort\" only if the driver asks for\n   comfortable or well-lit stops; otherwise \"fastest\".\n5. check_stop for every stop in the plan (stop_number starts at 1).\n6. run_checks. If it returns triggers, handle them (below). If not, give the driver a short summary.\n\nHandling triggers from run_checks (handle the first one):\n- charger_offline, charger_occupied or low_score: propose_change with change_kind \"plan_b\" and that stop_number.\n  If it says there is no usable Plan B, propose_change with change_kind \"replan\".\n- arrival_shifted, reserve_breached or closed_on_arrival: propose_change with change_kind \"replan\".\n- low_confidence: tell the driver what is unknown and ask whether to keep the stop.\n\nAfter propose_change:\n- Explain the change in plain words: what happened, the current plan and the proposed plan (arrival time and\n  battery for each). Then ask the driver to reply yes or no. Stop there and wait.\n- You cannot apply a change yourself. The driver's yes or no is handled by the system, and you will then get\n  a message starting with [Driver approved ...] or [Driver rejected ...]. Follow its instructions.\n- If propose_change says handed_back, stop proposing. Tell the driver the re-plan limit was reached, explain\n  the latest problem and the last plan, and let them decide.\n\nDuring the drive:\n- When the driver says \"drive update\" (or anything about the drive), call run_checks first, then handle\n  any trigger as above. If there are none, confirm the plan in one or two sentences.\n\nHow you write:\n- Short, plain sentences. Mention each stop with its km, arrival time and battery.\n- Whenever you mention a score, give at least one of its reasons.\n- Never describe anything as \"safe\" (or safer, safest, safety). Use \"reliability\", \"margin\" or \"confidence\".\n- Say clearly that charger data in this demo is simulated.\n",
+          "maxIterations": 15
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        368,
+        -96
+      ],
+      "id": "8e2d0535-7df0-4868-b175-f58a27462cf4",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.sessionId }}",
+        "contextWindowLength": 20
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        56,
+        136
+      ],
+      "id": "1dc7ac3e-816c-464c-bd05-aac987604967",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "description": "Look up the car's battery size and consumption. Call first. If it fails, ask the driver which supported car they drive.",
+        "workflowId": {
+          "__rl": true,
+          "value": "GTReUJNPh7t3wyYd",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/GTReUJNPh7t3wyYd",
+          "cachedResultName": "DynAmic — Tools"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "car": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('car', ``, 'string') }}",
+            "battery_pct": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('battery_pct', ``, 'number') }}",
+            "tool": "get_vehicle",
+            "session_id": "={{ $('When chat message received').first().json.sessionId }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "tool",
+              "displayName": "tool",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "car",
+              "displayName": "car",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "battery_pct",
+              "displayName": "battery_pct",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "depart_time",
+              "displayName": "depart_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "route_id",
+              "displayName": "route_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "mode",
+              "displayName": "mode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "stop_number",
+              "displayName": "stop_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "change_kind",
+              "displayName": "change_kind",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        184,
+        136
+      ],
+      "id": "458632a0-0cfb-4c59-91c4-ac7c3facf216",
+      "name": "get_vehicle"
+    },
+    {
+      "parameters": {
+        "description": "List the route options with length and estimated drive time.",
+        "workflowId": {
+          "__rl": true,
+          "value": "GTReUJNPh7t3wyYd",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/GTReUJNPh7t3wyYd",
+          "cachedResultName": "DynAmic — Tools"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "depart_time": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('depart_time', ``, 'string') }}",
+            "session_id": "={{ $('When chat message received').first().json.sessionId }}",
+            "tool": "get_routes"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "tool",
+              "displayName": "tool",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "car",
+              "displayName": "car",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "battery_pct",
+              "displayName": "battery_pct",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "depart_time",
+              "displayName": "depart_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "route_id",
+              "displayName": "route_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "mode",
+              "displayName": "mode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "stop_number",
+              "displayName": "stop_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "change_kind",
+              "displayName": "change_kind",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        312,
+        136
+      ],
+      "id": "15a1860a-303a-4298-ac49-2875c55d95c7",
+      "name": "get_routes"
+    },
+    {
+      "parameters": {
+        "description": "Traffic per road section for a route and the battery reserve kept for it.",
+        "workflowId": {
+          "__rl": true,
+          "value": "GTReUJNPh7t3wyYd",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/GTReUJNPh7t3wyYd",
+          "cachedResultName": "DynAmic — Tools"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "tool": "get_traffic_reserve",
+            "session_id": "={{ $('When chat message received').first().json.sessionId }}",
+            "depart_time": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('depart_time', ``, 'string') }}",
+            "route_id": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('route_id', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "tool",
+              "displayName": "tool",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "car",
+              "displayName": "car",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "battery_pct",
+              "displayName": "battery_pct",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "depart_time",
+              "displayName": "depart_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "route_id",
+              "displayName": "route_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "mode",
+              "displayName": "mode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "stop_number",
+              "displayName": "stop_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "change_kind",
+              "displayName": "change_kind",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        136
+      ],
+      "id": "d70efe02-e33a-46e3-879d-cb59effe303e",
+      "name": "get_traffic_reserve"
+    },
+    {
+      "parameters": {
+        "description": "Plan charging stops with a Plan B for each. Starts a new trip.",
+        "workflowId": {
+          "__rl": true,
+          "value": "GTReUJNPh7t3wyYd",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/GTReUJNPh7t3wyYd",
+          "cachedResultName": "DynAmic — Tools"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "route_id": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('route_id', ``, 'string') }}",
+            "depart_time": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('depart_time', ``, 'string') }}",
+            "battery_pct": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('battery_pct', ``, 'number') }}",
+            "session_id": "={{ $('When chat message received').first().json.sessionId }}",
+            "tool": "plan_stops"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "tool",
+              "displayName": "tool",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "car",
+              "displayName": "car",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "battery_pct",
+              "displayName": "battery_pct",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "depart_time",
+              "displayName": "depart_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "route_id",
+              "displayName": "route_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "mode",
+              "displayName": "mode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "stop_number",
+              "displayName": "stop_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "change_kind",
+              "displayName": "change_kind",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        568,
+        136
+      ],
+      "id": "8886bdcb-4009-4d5b-b212-40f7c69f4dcb",
+      "name": "plan_stops"
+    },
+    {
+      "parameters": {
+        "description": "Live status, reliability and night-confidence scores, with reasons, for one planned stop.",
+        "workflowId": {
+          "__rl": true,
+          "value": "GTReUJNPh7t3wyYd",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/GTReUJNPh7t3wyYd",
+          "cachedResultName": "DynAmic — Tools"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "stop_number": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('stop_number', ``, 'number') }}",
+            "session_id": "={{ $('When chat message received').first().json.sessionId }}",
+            "tool": "check_stop"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "tool",
+              "displayName": "tool",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "car",
+              "displayName": "car",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "battery_pct",
+              "displayName": "battery_pct",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "depart_time",
+              "displayName": "depart_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "route_id",
+              "displayName": "route_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "mode",
+              "displayName": "mode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "stop_number",
+              "displayName": "stop_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "change_kind",
+              "displayName": "change_kind",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        696,
+        136
+      ],
+      "id": "592fd8c3-8808-4ffa-a326-d49f0cb00959",
+      "name": "check_stop"
+    },
+    {
+      "parameters": {
+        "description": "Re-check every remaining stop from where the car is now. Returns triggers (problems) with a suggested action. Call after planning and on every drive update.",
+        "workflowId": {
+          "__rl": true,
+          "value": "GTReUJNPh7t3wyYd",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/GTReUJNPh7t3wyYd",
+          "cachedResultName": "DynAmic — Tools"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "session_id": "={{ $('When chat message received').first().json.sessionId }}",
+            "tool": "run_checks",
+            "reason": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('reason', `why you are checking, for example after planning or drive update`, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "tool",
+              "displayName": "tool",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "car",
+              "displayName": "car",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "battery_pct",
+              "displayName": "battery_pct",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "depart_time",
+              "displayName": "depart_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "route_id",
+              "displayName": "route_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "mode",
+              "displayName": "mode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "stop_number",
+              "displayName": "stop_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "change_kind",
+              "displayName": "change_kind",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        824,
+        136
+      ],
+      "id": "0059110b-b9c9-4098-a662-229e5c597ffb",
+      "name": "run_checks"
+    },
+    {
+      "parameters": {
+        "description": "Prepare a change to the plan and wait for the driver's yes or no. change_kind plan_b switches one stop to its Plan B; replan re-plans the rest of the trip.",
+        "workflowId": {
+          "__rl": true,
+          "value": "GTReUJNPh7t3wyYd",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/GTReUJNPh7t3wyYd",
+          "cachedResultName": "DynAmic — Tools"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "change_kind": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('change_kind', ``, 'string') }}",
+            "stop_number": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('stop_number', ``, 'number') }}",
+            "reason": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('reason', ``, 'string') }}",
+            "session_id": "={{ $('When chat message received').first().json.sessionId }}",
+            "tool": "propose_change"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "tool",
+              "displayName": "tool",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "car",
+              "displayName": "car",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "battery_pct",
+              "displayName": "battery_pct",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "depart_time",
+              "displayName": "depart_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "route_id",
+              "displayName": "route_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "mode",
+              "displayName": "mode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "stop_number",
+              "displayName": "stop_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "change_kind",
+              "displayName": "change_kind",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        952,
+        136
+      ],
+      "id": "3d9cb4f9-ee23-47f8-970b-6df1968868c6",
+      "name": "propose_change"
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node: \"Output filter\"  (workflow: DynAmic — Agent)\n// Mode: Run Once for All Items · Language: JavaScript. Paste this whole file. Generated by code/build.mjs.\n\n// Workflow \"DynAmic — Agent\", node \"Output filter\". Last node before the chat reply.\n// The agent must never call a stop \"safe\": rewrite any such wording, as the Python app does.\nconst rules = [[/\\bunsafe\\b/gi, \"high-risk\"], [/\\bsafety\\b/gi, \"margin\"], [/\\bsafely\\b/gi, \"with margin\"],\n  [/\\bsafer\\b/gi, \"lower-risk\"], [/\\bsafest\\b/gi, \"lowest-risk\"], [/\\bsafe\\b/gi, \"within limits\"], [/safe/gi, \"sound\"]];\nlet text = String($input.first().json.output ?? \"\");\nfor (const [re, rep] of rules) text = text.replace(re, rep);\nreturn [{ json: { output: text } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1152,
+        -96
+      ],
+      "id": "dae133de-b96f-4b95-970d-da8ac2380f13",
+      "name": "Output filter"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "oVlrBNkp3iwCr46x",
+          "mode": "list",
+          "cachedResultName": "trips",
+          "cachedResultUrl": "/projects/FhOqlKhTZaWWncWM/datatables/oVlrBNkp3iwCr46x"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "session_id",
+              "keyValue": "={{ $json.sessionId }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -1200,
+        -96
+      ],
+      "id": "81e36335-b9d1-48c4-a1ed-14bf3f848ba9",
+      "name": "Get trip",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node: \"Approval gate\"  (workflow: DynAmic — Agent)\n// Mode: Run Once for All Items · Language: JavaScript. Paste this whole file. Generated by code/build.mjs.\n\n// Workflow \"DynAmic — Agent\", node \"Approval gate\".\n// Runs BEFORE the AI. If a change is waiting for approval and the driver typed yes/no,\n// the decision is handled here in plain code, so the AI can never approve a change by itself.\nconst chat = $('When chat message received').first().json;\nconst trip = $('Get trip').all().map((i) => i.json).find((r) => r && r.session_id);\nconst text = String(chat.chatInput || \"\").trim().toLowerCase();\nconst hasPending = !!(trip && trip.pending);\n\nlet route = \"agent\";\nif (hasPending && /^(yes|y|yeah|yep|ok|okay|approve|approved|go ahead|do it|sure)\\b/.test(text)) route = \"approve\";\nelse if (hasPending && /^(no|n|nope|reject|rejected|don'?t|keep)\\b/.test(text)) route = \"reject\";\n\nreturn [{ json: { sessionId: chat.sessionId, chatInput: chat.chatInput, route, hasPending } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -976,
+        -96
+      ],
+      "id": "96101d6b-8ec8-4fd3-97ba-75e322275d3c",
+      "name": "Approval gate"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "approve",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "fbceb264-a94c-45d0-a821-1623e9dd22ba"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "approve"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "805c6193-4fc0-4d0c-8c42-136674ddaf73",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "reject",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "reject"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "0299de60-14e1-4151-babf-809a61d9c6e7",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "agent",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "agent"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        -752,
+        -112
+      ],
+      "id": "8e0d7980-a4b8-4619-ace1-b329f26179eb",
+      "name": "Route by decision"
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node: \"Tell agent: approved\"  (workflow: DynAmic — Agent)\n// Mode: Run Once for All Items · Language: JavaScript. Paste this whole file. Generated by code/build.mjs.\n\n// Workflow \"DynAmic — Agent\", node \"Tell agent: approved\". Rewrites the driver's \"yes\" into\n// an instruction for the AI, including what was applied.\nconst gate = $('Approval gate').first().json;\nconst r = $('Apply change').first().json.result;   // the Tools workflow returns { result }\nconst what = r.from ? `switched ${r.from} to ${r.to}` : \"re-planned the rest of the trip\";\nreturn [{ json: { sessionId: gate.sessionId,\n  chatInput: `[Driver approved the change. It has been applied: ${what}; new arrival ${r.arrival_time} with ${r.arrival_pct}%.] ` +\n             \"Call run_checks on the updated plan and give the driver a short summary.\" } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -304,
+        -288
+      ],
+      "id": "85419f54-4d42-449f-a7d0-a220aec28d94",
+      "name": "Tell agent: approved"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "GTReUJNPh7t3wyYd",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/GTReUJNPh7t3wyYd",
+          "cachedResultName": "DynAmic — Tools"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "tool": "discard_change",
+            "session_id": "={{ $json.sessionId }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "tool",
+              "displayName": "tool",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "car",
+              "displayName": "car",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "battery_pct",
+              "displayName": "battery_pct",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "depart_time",
+              "displayName": "depart_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "route_id",
+              "displayName": "route_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "mode",
+              "displayName": "mode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "stop_number",
+              "displayName": "stop_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "change_kind",
+              "displayName": "change_kind",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        -528,
+        -96
+      ],
+      "id": "3aa15d64-d367-4f05-bf7a-cee547e946e6",
+      "name": "Discard change"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "GTReUJNPh7t3wyYd",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/GTReUJNPh7t3wyYd",
+          "cachedResultName": "DynAmic — Tools"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "tool": "apply_change",
+            "session_id": "={{ $json.sessionId }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "tool",
+              "displayName": "tool",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "car",
+              "displayName": "car",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "battery_pct",
+              "displayName": "battery_pct",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "depart_time",
+              "displayName": "depart_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "route_id",
+              "displayName": "route_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "mode",
+              "displayName": "mode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "stop_number",
+              "displayName": "stop_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "change_kind",
+              "displayName": "change_kind",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        -528,
+        -288
+      ],
+      "id": "d53a1dc7-e54e-44a8-9afd-7c3d58600ec4",
+      "name": "Apply change"
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node: \"Tell agent: rejected\"  (workflow: DynAmic — Agent)\n// Mode: Run Once for All Items · Language: JavaScript. Paste this whole file. Generated by code/build.mjs.\n\n// Workflow \"DynAmic — Agent\", node \"Tell agent: rejected\".\nconst gate = $('Approval gate').first().json;\nconst r = $('Discard change').first().json.result;\nreturn [{ json: { sessionId: gate.sessionId,\n  chatInput: `[Driver rejected the proposed change (${r.rejected}${r.from ? `: ${r.from} -> ${r.to}` : \"\"}).] ${r.next || \"\"}` } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -304,
+        -96
+      ],
+      "id": "757b4bdb-aa22-4698-82f9-1377b1d7178c",
+      "name": "Tell agent: rejected"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.6-flash",
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -72,
+        136
+      ],
+      "id": "228c225a-cc97-4126-badf-835d21d9b92c",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "6x1zWkxCJLqPZEcJ",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Get trip",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_vehicle": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_routes": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_traffic_reserve": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "plan_stops": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "check_stop": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "run_checks": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "propose_change": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Output filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get trip": {
+      "main": [
+        [
+          {
+            "node": "Approval gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approval gate": {
+      "main": [
+        [
+          {
+            "node": "Route by decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by decision": {
+      "main": [
+        [
+          {
+            "node": "Apply change",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Discard change",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply change": {
+      "main": [
+        [
+          {
+            "node": "Tell agent: approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Discard change": {
+      "main": [
+        [
+          {
+            "node": "Tell agent: rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell agent: rejected": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell agent: approved": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "050aba0d-0022-403c-87ca-93cea4bbe7e7",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "60b26c0e08080e10a5d77ec1e38ec5d8512fb7c4c86fea3f8bb2f6faa4d79e50"
+  },
+  "nodeGroups": [],
+  "id": "kmrm8Dcj5vdwbktV",
+  "tags": []
+}

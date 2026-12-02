@@ -1,0 +1,589 @@
+{
+  "name": "DynAmic — Drive simulator",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Drive simulator",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Drive to km",
+              "fieldType": "number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Event",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "No event"
+                  },
+                  {
+                    "option": "Charger goes offline"
+                  },
+                  {
+                    "option": "Charger has a queue"
+                  },
+                  {
+                    "option": "Charger back online"
+                  },
+                  {
+                    "option": "Heavy traffic on a road section"
+                  },
+                  {
+                    "option": "Consumption up 30% (AC, headwind)"
+                  },
+                  {
+                    "option": "Delay (accident, roadworks)"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Charger",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Nelamangala NH75 Fast Hub"
+                  },
+                  {
+                    "option": "Kunigal Highway Plaza"
+                  },
+                  {
+                    "option": "Channarayapatna Dhaba Charger"
+                  },
+                  {
+                    "option": "Hassan Bypass Supercharge"
+                  },
+                  {
+                    "option": "Sakleshpur Hill Stop"
+                  },
+                  {
+                    "option": "Gundya Ghat Base"
+                  },
+                  {
+                    "option": "Uppinangady Junction Charger"
+                  },
+                  {
+                    "option": "BC Road Service Point"
+                  },
+                  {
+                    "option": "Mangaluru City Charge"
+                  },
+                  {
+                    "option": "Belur Temple Town Charger"
+                  },
+                  {
+                    "option": "Mudigere Estate Charger"
+                  },
+                  {
+                    "option": "Ujire Town Charger"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Queue minutes",
+              "fieldType": "number"
+            },
+            {
+              "fieldLabel": "Road section",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Bengaluru to Nelamangala"
+                  },
+                  {
+                    "option": "Sakleshpur to Gundya (ghat)"
+                  },
+                  {
+                    "option": "Gundya to Uppinangady"
+                  },
+                  {
+                    "option": "Uppinangady to BC Road"
+                  },
+                  {
+                    "option": "BC Road to Mangaluru"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Delay minutes",
+              "fieldType": "number"
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "id": "229fbab0-45dd-4918-8eef-c37519444bd2",
+      "name": "On form submission",
+      "webhookId": "05064328-6c02-447b-a657-c1fbcc9b28d4"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "oVlrBNkp3iwCr46x",
+          "mode": "list",
+          "cachedResultName": "trips",
+          "cachedResultUrl": "/projects/FhOqlKhTZaWWncWM/datatables/oVlrBNkp3iwCr46x"
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "0a77f0dc-05d3-42bb-81cf-4143ec211472",
+      "name": "Get all trips",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "9771c41b-c713-4c2a-a598-4874a89a46e3",
+              "leftValue": "={{ !!$('Move car and build event').first().json.event }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        896,
+        0
+      ],
+      "id": "e93cb08d-6f56-4f50-be82-0934d2cb189e",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "zGXBL2YD2hSf6v9Y",
+          "mode": "list",
+          "cachedResultName": "road_events",
+          "cachedResultUrl": "/projects/FhOqlKhTZaWWncWM/datatables/zGXBL2YD2hSf6v9Y"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "session_id": "={{ $('Move car and build event').first().json.event.session_id }}",
+            "target": "={{ $('Move car and build event').first().json.event.target }}",
+            "kind": "={{ $('Move car and build event').first().json.event.kind }}",
+            "value": "={{ $('Move car and build event').first().json.event.value }}",
+            "wait_min": "={{ $('Move car and build event').first().json.event.wait_min}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "kind",
+              "displayName": "kind",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "target",
+              "displayName": "target",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "value",
+              "displayName": "value",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "wait_min",
+              "displayName": "wait_min",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        -96
+      ],
+      "id": "2c0460cc-52a4-440a-a1ac-9c95ec003260",
+      "name": "road_events"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Show Message",
+        "completionMessage": "={{ $('Move car and build event').first().json.message }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        1248,
+        80
+      ],
+      "id": "e8ff3fea-7062-4e9f-9aa4-0e4cdb265ce6",
+      "name": "Show message",
+      "webhookId": "87c8afd1-3609-48be-8a9f-5eac2972de51"
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node: \"Move car and build event\"  (workflow: DynAmic — Drive simulator)\n// Mode: Run Once for All Items · Language: JavaScript. Paste this whole file. Generated by code/build.mjs.\n\n// DATA — mock corridor and cars (copied from data/*.json; invented chargers, simulation only)\nconst DATA = {\"cars\":[{\"id\":\"nexon_ev_lr\",\"name\":\"Tata Nexon EV (Long Range)\",\"aliases\":[\"nexon\",\"nexon ev\",\"tata nexon ev\",\"nexon ev lr\",\"tata nexon ev (long range)\"],\"usable_kwh\":44,\"consumption_wh_per_km\":140,\"max_dc_kw\":60},{\"id\":\"mahindra_be6_79\",\"name\":\"Mahindra BE 6 (79 kWh)\",\"aliases\":[\"be6\",\"be 6\",\"mahindra be6\",\"mahindra be 6\",\"mahindra be 6 (79 kwh)\"],\"usable_kwh\":76,\"consumption_wh_per_km\":160,\"max_dc_kw\":175}],\"routes\":[{\"id\":\"nh75_shiradi\",\"name\":\"NH75 via Hassan and Shiradi Ghat\",\"segments\":[{\"id\":\"S1\",\"from\":\"Bengaluru\",\"to\":\"Nelamangala\",\"from_km\":0,\"to_km\":28,\"speed_kmph\":35,\"terrain_factor\":1.1,\"traffic\":{\"base\":\"moderate\",\"peak\":[[8,11],[17,21]],\"peak_level\":\"heavy\"}},{\"id\":\"S2\",\"from\":\"Nelamangala\",\"to\":\"Kunigal\",\"from_km\":28,\"to_km\":70,\"speed_kmph\":75,\"terrain_factor\":1,\"traffic\":{\"base\":\"low\",\"peak\":[[8,11],[17,21]],\"peak_level\":\"moderate\"}},{\"id\":\"S3\",\"from\":\"Kunigal\",\"to\":\"Channarayapatna\",\"from_km\":70,\"to_km\":145,\"speed_kmph\":80,\"terrain_factor\":1,\"traffic\":{\"base\":\"low\"}},{\"id\":\"S4\",\"from\":\"Channarayapatna\",\"to\":\"Hassan\",\"from_km\":145,\"to_km\":185,\"speed_kmph\":75,\"terrain_factor\":1,\"traffic\":{\"base\":\"low\",\"peak\":[[17,20]],\"peak_level\":\"moderate\"}},{\"id\":\"S5\",\"from\":\"Hassan\",\"to\":\"Sakleshpur\",\"from_km\":185,\"to_km\":225,\"speed_kmph\":60,\"terrain_factor\":1.05,\"traffic\":{\"base\":\"low\"}},{\"id\":\"S6\",\"from\":\"Sakleshpur\",\"to\":\"Gundya\",\"from_km\":225,\"to_km\":265,\"speed_kmph\":30,\"terrain_factor\":0.85,\"traffic\":{\"base\":\"unknown\"}},{\"id\":\"S7\",\"from\":\"Gundya\",\"to\":\"Uppinangady\",\"from_km\":265,\"to_km\":300,\"speed_kmph\":50,\"terrain_factor\":0.95,\"traffic\":{\"base\":\"moderate\"}},{\"id\":\"S8\",\"from\":\"Uppinangady\",\"to\":\"BC Road\",\"from_km\":300,\"to_km\":330,\"speed_kmph\":55,\"terrain_factor\":1,\"traffic\":{\"base\":\"moderate\"}},{\"id\":\"S9\",\"from\":\"BC Road\",\"to\":\"Mangaluru\",\"from_km\":330,\"to_km\":352,\"speed_kmph\":35,\"terrain_factor\":1.05,\"traffic\":{\"base\":\"moderate\",\"peak\":[[8,11],[17,21]],\"peak_level\":\"heavy\"}}]},{\"id\":\"charmadi\",\"name\":\"Via Hassan, Belur and Charmadi Ghat\",\"segments\":[{\"id\":\"S1\",\"from\":\"Bengaluru\",\"to\":\"Nelamangala\",\"from_km\":0,\"to_km\":28,\"speed_kmph\":35,\"terrain_factor\":1.1,\"traffic\":{\"base\":\"moderate\",\"peak\":[[8,11],[17,21]],\"peak_level\":\"heavy\"}},{\"id\":\"S2\",\"from\":\"Nelamangala\",\"to\":\"Kunigal\",\"from_km\":28,\"to_km\":70,\"speed_kmph\":75,\"terrain_factor\":1,\"traffic\":{\"base\":\"low\",\"peak\":[[8,11],[17,21]],\"peak_level\":\"moderate\"}},{\"id\":\"S3\",\"from\":\"Kunigal\",\"to\":\"Channarayapatna\",\"from_km\":70,\"to_km\":145,\"speed_kmph\":80,\"terrain_factor\":1,\"traffic\":{\"base\":\"low\"}},{\"id\":\"S4\",\"from\":\"Channarayapatna\",\"to\":\"Hassan\",\"from_km\":145,\"to_km\":185,\"speed_kmph\":75,\"terrain_factor\":1,\"traffic\":{\"base\":\"low\",\"peak\":[[17,20]],\"peak_level\":\"moderate\"}},{\"id\":\"H5\",\"from\":\"Hassan\",\"to\":\"Belur\",\"from_km\":185,\"to_km\":223,\"speed_kmph\":60,\"terrain_factor\":1,\"traffic\":{\"base\":\"low\"}},{\"id\":\"H6\",\"from\":\"Belur\",\"to\":\"Mudigere\",\"from_km\":223,\"to_km\":270,\"speed_kmph\":50,\"terrain_factor\":1.05,\"traffic\":{\"base\":\"low\"}},{\"id\":\"H7\",\"from\":\"Mudigere\",\"to\":\"Ujire\",\"from_km\":270,\"to_km\":310,\"speed_kmph\":25,\"terrain_factor\":0.85,\"traffic\":{\"base\":\"unknown\"}},{\"id\":\"H8\",\"from\":\"Ujire\",\"to\":\"BC Road\",\"from_km\":310,\"to_km\":350,\"speed_kmph\":50,\"terrain_factor\":1,\"traffic\":{\"base\":\"moderate\"}},{\"id\":\"H9\",\"from\":\"BC Road\",\"to\":\"Mangaluru\",\"from_km\":350,\"to_km\":372,\"speed_kmph\":35,\"terrain_factor\":1.05,\"traffic\":{\"base\":\"moderate\",\"peak\":[[8,11],[17,21]],\"peak_level\":\"heavy\"}}]}],\"chargers\":[{\"id\":\"C01\",\"name\":\"Nelamangala NH75 Fast Hub\",\"town\":\"Nelamangala\",\"route_km\":{\"nh75_shiradi\":28,\"charmadi\":28},\"power_kw\":60,\"hours\":\"24h\",\"place\":{\"lit\":true,\"food_late\":true,\"staffed\":true,\"remote\":false},\"reviews\":{\"rating\":4.2,\"count\":120,\"recent_failures\":1},\"default_status\":\"available\"},{\"id\":\"C02\",\"name\":\"Kunigal Highway Plaza\",\"town\":\"Kunigal\",\"route_km\":{\"nh75_shiradi\":70,\"charmadi\":70},\"power_kw\":30,\"hours\":[6,22],\"place\":{\"lit\":true,\"food_late\":false,\"staffed\":false,\"remote\":false},\"reviews\":{\"rating\":3.8,\"count\":40,\"recent_failures\":2},\"default_status\":\"available\"},{\"id\":\"C03\",\"name\":\"Channarayapatna Dhaba Charger\",\"town\":\"Channarayapatna\",\"route_km\":{\"nh75_shiradi\":145,\"charmadi\":145},\"power_kw\":60,\"hours\":\"24h\",\"place\":{\"lit\":true,\"food_late\":true,\"staffed\":false,\"remote\":false},\"reviews\":{\"rating\":4,\"count\":65,\"recent_failures\":1},\"default_status\":\"available\"},{\"id\":\"C04\",\"name\":\"Hassan Bypass Supercharge\",\"town\":\"Hassan\",\"route_km\":{\"nh75_shiradi\":185,\"charmadi\":185},\"power_kw\":120,\"hours\":\"24h\",\"place\":{\"lit\":true,\"food_late\":true,\"staffed\":true,\"remote\":false},\"reviews\":{\"rating\":4.5,\"count\":210,\"recent_failures\":0},\"default_status\":\"available\"},{\"id\":\"C05\",\"name\":\"Sakleshpur Hill Stop\",\"town\":\"Sakleshpur\",\"route_km\":{\"nh75_shiradi\":225},\"power_kw\":30,\"hours\":[7,21],\"place\":{\"lit\":true,\"food_late\":false,\"staffed\":false,\"remote\":false},\"reviews\":{\"rating\":3.6,\"count\":18,\"recent_failures\":3},\"default_status\":\"unknown\"},{\"id\":\"C06\",\"name\":\"Gundya Ghat Base\",\"town\":\"Gundya\",\"route_km\":{\"nh75_shiradi\":265},\"power_kw\":25,\"hours\":\"24h\",\"place\":{\"lit\":false,\"food_late\":false,\"staffed\":false,\"remote\":true},\"reviews\":{\"rating\":3.2,\"count\":6,\"recent_failures\":4},\"default_status\":\"unknown\"},{\"id\":\"C07\",\"name\":\"Uppinangady Junction Charger\",\"town\":\"Uppinangady\",\"route_km\":{\"nh75_shiradi\":300},\"power_kw\":60,\"hours\":\"24h\",\"place\":{\"lit\":true,\"food_late\":true,\"staffed\":false,\"remote\":false},\"reviews\":{\"rating\":4.1,\"count\":55,\"recent_failures\":1},\"default_status\":\"available\"},{\"id\":\"C08\",\"name\":\"BC Road Service Point\",\"town\":\"BC Road\",\"route_km\":{\"nh75_shiradi\":330,\"charmadi\":350},\"power_kw\":50,\"hours\":\"24h\",\"place\":{\"lit\":true,\"food_late\":false,\"staffed\":true,\"remote\":false},\"reviews\":{\"rating\":3.9,\"count\":30,\"recent_failures\":1},\"default_status\":\"available\"},{\"id\":\"C09\",\"name\":\"Mangaluru City Charge\",\"town\":\"Mangaluru\",\"route_km\":{\"nh75_shiradi\":352,\"charmadi\":372},\"power_kw\":120,\"hours\":\"24h\",\"place\":{\"lit\":true,\"food_late\":true,\"staffed\":true,\"remote\":false},\"reviews\":{\"rating\":4.4,\"count\":300,\"recent_failures\":0},\"default_status\":\"available\"},{\"id\":\"C10\",\"name\":\"Belur Temple Town Charger\",\"town\":\"Belur\",\"route_km\":{\"charmadi\":223},\"power_kw\":50,\"hours\":[6,22],\"place\":{\"lit\":true,\"food_late\":false,\"staffed\":false,\"remote\":false},\"reviews\":{\"rating\":4,\"count\":25,\"recent_failures\":1},\"default_status\":\"available\"},{\"id\":\"C11\",\"name\":\"Mudigere Estate Charger\",\"town\":\"Mudigere\",\"route_km\":{\"charmadi\":270},\"power_kw\":30,\"hours\":\"24h\",\"place\":{\"lit\":false,\"food_late\":false,\"staffed\":false,\"remote\":true},\"reviews\":{\"rating\":3.5,\"count\":9,\"recent_failures\":2},\"default_status\":\"unknown\"},{\"id\":\"C12\",\"name\":\"Ujire Town Charger\",\"town\":\"Ujire\",\"route_km\":{\"charmadi\":310},\"power_kw\":60,\"hours\":\"24h\",\"place\":{\"lit\":true,\"food_late\":false,\"staffed\":false,\"remote\":false},\"reviews\":{\"rating\":3.9,\"count\":22,\"recent_failures\":1},\"default_status\":\"available\"}]};\n\n// ============================================================================\n// DynAmic CORE — range, reserve, charging, scores and the stop planner.\n// A line-by-line port of dynamic/core/*.py from the Python app.\n// n8n Code nodes cannot share functions, so this block is pasted at the top of\n// every tool node (the build script does it for you: see code/n8n/).\n// ============================================================================\n\nconst RESERVE_BY_TRAFFIC = { low: 15, moderate: 20, heavy: 25 };\nconst UNKNOWN_TRAFFIC_RESERVE = 25;           // be conservative when traffic is not known\nconst SPEED_FACTOR = { low: 1.0, moderate: 0.8, heavy: 0.6, unknown: 0.85 };\nconst TRAFFIC_RANK = { low: 0, moderate: 1, heavy: 2, unknown: 3 };\nconst RELIABILITY_THRESHOLD = 50;\nconst DEFAULT_TARGET_CAP = 80, MAX_TARGET = 95, BUFFER_PCT = 5;\nconst MAX_REPLANS = 5, ARRIVAL_SHIFT_MIN = 20, OCCUPIED_WAIT_MIN = 20;\n\n// ---------------------------------------------------------------- time\n// Times are local wall-clock strings \"YYYY-MM-DDTHH:MM\". We do the maths in\n// UTC so the server's time zone never shifts anything.\nfunction toMin(s) {\n  const [d, t] = String(s).split(\"T\");\n  const [y, mo, da] = d.split(\"-\").map(Number);\n  const [h, mi] = (t || \"00:00\").split(\":\").map(Number);\n  return Date.UTC(y, mo - 1, da, h, mi) / 60000;\n}\nfunction fmt(min) {\n  const x = new Date(Math.floor(min + 1e-7) * 60000);   // like Python strftime: seconds are dropped\n  const p = (n) => String(n).padStart(2, \"0\");\n  return `${x.getUTCFullYear()}-${p(x.getUTCMonth() + 1)}-${p(x.getUTCDate())}T${p(x.getUTCHours())}:${p(x.getUTCMinutes())}`;\n}\nconst hourOf = (min) => new Date(Math.floor(min + 1e-7) * 60000).getUTCHours();\nconst hm = (s) => String(s || \"\").slice(-5);\nconst r1 = (x) => Math.round(x * 10) / 10;\n\n// ---------------------------------------------------------------- energy\nfunction usableRange(car, batteryPct, reservePct, cf = 1) {\n  const usable = Math.max(0, batteryPct - reservePct);\n  return r1((usable / 100) * car.usable_kwh * 1000 / (car.consumption_wh_per_km * cf));\n}\nfunction reserveFor(level) {\n  return level in RESERVE_BY_TRAFFIC\n    ? { reserve_pct: RESERVE_BY_TRAFFIC[level], traffic_known: true }\n    : { reserve_pct: UNKNOWN_TRAFFIC_RESERVE, traffic_known: false };\n}\nfunction trafficLevel(seg, whenMin, overrides) {\n  if (overrides && seg.id in overrides) return overrides[seg.id];\n  const t = seg.traffic || {};\n  const d = new Date(whenMin * 60000);\n  const hour = d.getUTCHours() + d.getUTCMinutes() / 60;\n  for (const [a, b] of t.peak || []) if (a <= hour && hour < b) return t.peak_level || t.base || \"unknown\";\n  return t.base || \"unknown\";\n}\nconst routeLength = (route) => route.segments[route.segments.length - 1].to_km;\n\nfunction traverse(car, route, startKm, endKm, startMin, cf = 1, overrides = {}) {\n  let pct = 0, minutes = 0, worst = \"low\", clock = startMin;\n  const segments = [];\n  for (const seg of route.segments) {\n    const a = Math.max(startKm, seg.from_km), b = Math.min(endKm, seg.to_km);\n    if (b <= a) continue;\n    const dist = b - a;\n    const level = trafficLevel(seg, clock, overrides);\n    if (TRAFFIC_RANK[level] > TRAFFIC_RANK[worst]) worst = level;\n    const segMin = dist / (seg.speed_kmph * SPEED_FACTOR[level]) * 60;\n    const trafficEnergy = level === \"heavy\" ? 1.05 : 1.0;   // stop-start costs a little extra\n    const wh = dist * car.consumption_wh_per_km * seg.terrain_factor * trafficEnergy * cf;\n    pct += wh / 1000 / car.usable_kwh * 100;\n    minutes += segMin;\n    clock += segMin;\n    segments.push({ id: seg.id, traffic_level: level });\n  }\n  return { energy_pct: pct, minutes, arrival: startMin + minutes, worst_traffic: worst, segments };\n}\nfunction chargeMinutes(car, charger, fromPct, toPct) {\n  if (toPct <= fromPct) return 0;\n  const power = Math.min(car.max_dc_kw, charger.power_kw);\n  const below = Math.max(0, Math.min(toPct, 80) - fromPct);\n  const above = Math.max(0, toPct - Math.max(fromPct, 80));\n  return below / 100 * car.usable_kwh / (power * 0.85) * 60 + above / 100 * car.usable_kwh / (power * 0.40) * 60;\n}\nfunction isOpen(charger, whenMin) {\n  const hours = charger.hours || \"24h\";\n  if (hours === \"24h\") return true;\n  const h = hourOf(whenMin);\n  return hours[0] <= h && h < hours[1];\n}\n\n// ---------------------------------------------------------------- scores\nconst clamp = (v) => Math.max(0, Math.min(100, Math.round(v)));\nfunction scoreReliability(charger, status, reviews) {\n  const reasons = [], unknowns = [];\n  let value = 70;\n  if (status === \"offline\") return { value: 0, reasons: [\"charger reported offline\"], unknowns: [] };\n  if (status === \"available\") { value += 15; reasons.push(\"reported available\"); }\n  else if (status === \"occupied\") { value -= 10; reasons.push(\"reported occupied, expect a wait\"); }\n  else { value -= 10; unknowns.push(\"live status\"); reasons.push(\"no live status reported\"); }\n  if (!reviews) { unknowns.push(\"reviews\"); reasons.push(\"no reviews to judge by\"); }\n  else {\n    const { rating, count = 0, recent_failures: fails = 0 } = reviews;\n    if (rating == null) unknowns.push(\"rating\");\n    else { value += (rating - 3.5) * 12; reasons.push(`rated ${rating}/5 from ${count} reviews`); }\n    if (count < 10) { value -= 5; unknowns.push(\"review volume (fewer than 10 reviews)\"); }\n    if (fails) { value -= fails * 8; reasons.push(`${fails} failure report(s) in the last 30 days`); }\n  }\n  if (charger.power_kw != null && charger.power_kw < 30) { value -= 5; reasons.push(`slow charger (${charger.power_kw} kW)`); }\n  return { value: clamp(value), reasons: reasons.length ? reasons : [\"baseline estimate\"], unknowns };\n}\nfunction scoreNightConfidence(charger, arrivalTime) {\n  const when = toMin(arrivalTime), h = hourOf(when), t = hm(arrivalTime);\n  if (h >= 6 && h < 18) return { value: 90, reasons: [`daylight arrival (${t})`], unknowns: [] };\n  let value = 40;\n  const reasons = [`arrival after dark (${t})`], unknowns = [];\n  const amen = charger.place;\n  if (!amen) return { value: 30, reasons: [...reasons, \"no information about the site\"], unknowns: [\"lighting\", \"staffing\", \"food\"] };\n  for (const [key, pts, yes, no] of [[\"lit\", 15, \"site is lit\", \"site is not lit\"],\n    [\"staffed\", 15, \"staffed at night\", \"not staffed\"], [\"food_late\", 10, \"food open late\", \"no late food\"]]) {\n    if (!(key in amen)) unknowns.push(key);\n    else if (amen[key]) { value += pts; reasons.push(yes); }\n    else reasons.push(no);\n  }\n  if (amen.remote) { value -= 15; reasons.push(\"remote location\"); }\n  if (charger.hours && !isOpen(charger, when)) { value -= 30; reasons.push(\"closed at arrival time\"); }\n  return { value: clamp(value), reasons, unknowns };\n}\n\n// ---------------------------------------------------------------- planner\nconst ceil5 = (x) => Math.ceil(x / 5) * 5;\nfunction comfortRank(ch) {\n  const p = ch.place || {};\n  const amenity = [\"lit\", \"food_late\", \"staffed\"].filter((k) => p[k]).length - (p.remote ? 1 : 0);\n  return amenity * 2 + ((ch.reviews || {}).rating ?? 3) + ch.power_kw / 60;\n}\nfunction hop(car, route, aKm, bKm, t, soc, cf, tov) {\n  const trav = traverse(car, route, aKm, bKm, t, cf, tov);\n  return [trav, soc - trav.energy_pct, reserveFor(trav.worst_traffic)];\n}\nfunction chooseBackup(car, route, prevKm, prevSoc, prevTime, primary, taken, exclude, destKm, cf, tov, nextKm) {\n  let best = null;\n  for (const c of route.chargers) {\n    if (c.id === primary.id || taken.has(c.id) || exclude.has(c.id)) continue;\n    if (!(prevKm < c.km && c.km < destKm)) continue;\n    const [trav, arr, res] = hop(car, route, prevKm, c.km, prevTime, prevSoc, cf, tov);\n    if (arr < res.reserve_pct || !isOpen(c, trav.arrival)) continue;\n    if (nextKm != null && nextKm > c.km) {      // the backup must still reach the next point\n      const on = traverse(car, route, c.km, nextKm, trav.arrival, cf, tov);\n      if (on.energy_pct + reserveFor(on.worst_traffic).reserve_pct > MAX_TARGET) continue;\n    }\n    const dist = Math.abs(c.km - primary.km);\n    if (!best || dist < best.dist || (dist === best.dist && c.km < best.c.km)) best = { dist, c, arr, trav };\n  }\n  if (!best) return null;\n  return { charger_id: best.c.id, name: best.c.name, km: best.c.km, arrival_pct: r1(best.arr),\n           arrival_time: fmt(best.trav.arrival), km_from_primary: r1(best.c.km - primary.km) };\n}\n\n// Simulate a given list of charging stops and fill in every number.\nfunction evaluateItinerary(car, route, startKm, batteryPct, startTime, chargerIds, o = {}) {\n  const cf = o.cf ?? 1, tov = o.traffic ?? {}, exclude = new Set(o.exclude || []), waits = o.waits || {};\n  const byId = Object.fromEntries(route.chargers.map((c) => [c.id, c]));\n  const destKm = routeLength(route);\n  const points = chargerIds.map((id) => byId[id]);\n  let t = toMin(startTime), soc = Number(batteryPct), pos = Number(startKm);\n  let posName = o.startName || (startKm === 0 ? route.segments[0].from : `km ${Math.round(startKm)}`);\n  const stops = [], legs = [], problems = [];\n  let totalDrive = 0, totalCharge = 0;\n  for (let i = 0; i <= points.length; i++) {\n    const ch = points[i];\n    const toKm = ch ? ch.km : destKm, toName = ch ? ch.name : route.segments[route.segments.length - 1].to;\n    const [trav, arr, res] = hop(car, route, pos, toKm, t, soc, cf, tov);\n    legs.push({ from: posName, to: toName, from_km: r1(pos), to_km: toKm, distance_km: r1(toKm - pos),\n                drive_min: Math.round(trav.minutes), traffic_level: trav.worst_traffic, reserve_pct: res.reserve_pct,\n                traffic_known: res.traffic_known, departure_pct: r1(soc), arrival_pct: r1(arr) });\n    totalDrive += trav.minutes;\n    if (arr < res.reserve_pct) problems.push({ type: \"reserve_breached\", at: toName, km: toKm, arrival_pct: r1(arr), reserve_pct: res.reserve_pct });\n    if (!ch) {\n      return { ok: problems.length === 0, route_id: route.id, route_name: route.name, start_km: startKm, stops, legs,\n               arrival_time: fmt(trav.arrival), arrival_pct: r1(arr), total_drive_min: Math.round(totalDrive),\n               total_charge_min: Math.round(totalCharge), problems };\n    }\n    const arrivalTime = trav.arrival;\n    if (!isOpen(ch, arrivalTime)) problems.push({ type: \"closed_on_arrival\", at: ch.name, km: ch.km });\n    const wait = Number(waits[ch.id] || 0);\n    const nextKm = i + 1 >= points.length ? destKm : points[i + 1].km;\n    const nxt = traverse(car, route, ch.km, nextKm, arrivalTime + wait + 30, cf, tov);\n    const need = nxt.energy_pct + reserveFor(nxt.worst_traffic).reserve_pct + BUFFER_PCT;\n    let target = Math.max(ceil5(need), ceil5(arr + 5));\n    if (target > MAX_TARGET) { problems.push({ type: \"hop_too_long\", from: ch.name, needed_pct: r1(need) }); target = MAX_TARGET; }\n    const cmin = chargeMinutes(car, ch, Math.max(arr, 0), target);\n    const depart = arrivalTime + wait + cmin;\n    const backup = chooseBackup(car, route, pos, soc, t, ch, new Set(chargerIds), exclude, destKm, cf, tov, nextKm);\n    stops.push({ charger_id: ch.id, name: ch.name, town: ch.town, km: ch.km, power_kw: ch.power_kw,\n                 arrival_time: fmt(arrivalTime), arrival_pct: r1(arr), target_pct: target, wait_min: Math.round(wait),\n                 charge_min: Math.round(cmin), depart_time: fmt(depart), plan_b: backup, above_80: target > DEFAULT_TARGET_CAP });\n    totalCharge += cmin + wait;\n    soc = target; t = depart; pos = ch.km; posName = ch.name;\n  }\n}\n\n// Pick charging stops greedily (\"fastest\": go as far as the reserve allows;\n// \"comfort\": prefer better-equipped stops in the last 60 km of reach), then evaluate.\nfunction planStops(car, batteryPct, route, departTime, mode = \"fastest\", o = {}) {\n  const cf = o.cf ?? 1, tov = o.traffic ?? {}, exclude = new Set(o.exclude || []), startKm = o.startKm ?? 0;\n  const destKm = routeLength(route);\n  const chargers = [...route.chargers].sort((a, b) => a.km - b.km);\n  let pos = startKm, soc = Number(batteryPct), t = toMin(departTime);\n  let chosen = [];\n  for (let n = 0; n < 10; n++) {\n    const [, arrEnd, resEnd] = hop(car, route, pos, destKm, t, soc, cf, tov);\n    if (arrEnd >= resEnd.reserve_pct) break;\n    const reachable = [];\n    for (const c of chargers) {\n      if (exclude.has(c.id) || chosen.includes(c.id) || !(pos < c.km && c.km < destKm)) continue;\n      const [trav, a, r] = hop(car, route, pos, c.km, t, soc, cf, tov);\n      if (a >= r.reserve_pct && isOpen(c, trav.arrival)) reachable.push([c, a, trav]);\n    }\n    if (!reachable.length) {\n      return { ok: false, route_id: route.id, stops: [], legs: [],\n               problems: [{ type: \"no_reachable_charger\", from_km: pos, battery_pct: r1(soc) }] };\n    }\n    const farthest = Math.max(...reachable.map((r) => r[0].km));\n    let pick;\n    if (mode === \"comfort\") {\n      const pool = reachable.filter((r) => r[0].km >= farthest - 60);\n      pick = pool.reduce((b, r) => (comfortRank(r[0]) > comfortRank(b[0]) ||\n        (comfortRank(r[0]) === comfortRank(b[0]) && r[0].km > b[0].km) ? r : b));\n    } else pick = reachable.reduce((b, r) => (r[0].km > b[0].km ? r : b));\n    const [c, a, trav] = pick;\n    chosen.push(c.id);\n    pos = c.km; soc = DEFAULT_TARGET_CAP; t = trav.arrival + chargeMinutes(car, c, a, DEFAULT_TARGET_CAP);\n  }\n  const ev = (ids) => evaluateItinerary(car, route, startKm, batteryPct, departTime, ids,\n    { cf, traffic: tov, exclude: [...exclude], startName: o.startName });\n  let result = ev(chosen);\n  // drop stops that turn out unnecessary when an earlier stop charges a bit higher (max 90%)\n  let i = 0;\n  while (i < chosen.length && chosen.length > 1) {\n    const trial = [...chosen.slice(0, i), ...chosen.slice(i + 1)];\n    const alt = ev(trial);\n    if (alt.ok && alt.stops.every((s) => s.target_pct <= 90)) { chosen = trial; result = alt; } else i++;\n  }\n  result.mode = mode;\n  return result;\n}\n\n// ---------------------------------------------------------------- data access\n// Car lookup is forgiving about how people write the name (\"Tata Nexon\", \"nexon ev long range\", \"BE6\"),\n// but it only ever matches the two cars in the data: anything else is unknown, never guessed.\nconst CAR_KEYWORDS = { nexon_ev_lr: [\"nexon\"], mahindra_be6_79: [\"be6\", \"be 6\"] };\nconst norm = (s) => String(s || \"\").toLowerCase().replace(/[^a-z0-9 ]+/g, \" \").replace(/\\s+/g, \" \").trim();\nfunction findCar(name) {\n  const key = norm(name);\n  if (!key) return null;\n  const exact = DATA.cars.find((c) => [c.id, c.name, ...c.aliases].map(norm).includes(key));\n  if (exact) return exact;\n  const hits = DATA.cars.filter((c) => (CAR_KEYWORDS[c.id] || []).some((k) => ` ${key} `.includes(` ${k} `) ||\n                                                                       key.replace(/ /g, \"\").includes(k.replace(/ /g, \"\"))));\n  return hits.length === 1 ? hits[0] : null;\n}\nconst SUPPORTED_CARS = () => DATA.cars.map((c) => c.name);\nfunction routeWithChargers(routeId) {\n  const r = DATA.routes.find((x) => x.id === routeId);\n  if (!r) return null;\n  const chargers = DATA.chargers.filter((c) => routeId in c.route_km)\n    .map((c) => { const { route_km, ...rest } = c; return { ...rest, km: route_km[routeId] }; })\n    .sort((a, b) => a.km - b.km);\n  return { ...r, length_km: routeLength(r), chargers };\n}\n// Road events written by the drive simulator (Data Table \"road_events\").\nfunction worldFrom(eventRows) {\n  const w = { status: {}, wait: {}, traffic: {} };\n  for (const e of eventRows) {\n    if (e.kind === \"charger\") { w.status[e.target] = e.value; if (e.wait_min) w.wait[e.target] = Number(e.wait_min); }\n    if (e.kind === \"traffic\") w.traffic[e.target] = e.value;\n  }\n  return w;\n}\nfunction chargerStatus(world, charger) {\n  const s = world.status[charger.id] ?? charger.default_status ?? \"unknown\";\n  return { status: s === \"unknown\" ? null : s, wait_min: world.wait[charger.id] ?? (s === \"unknown\" ? null : 0) };\n}\n\n// ---------------------------------------------------------------- trip record\n// One row per chat session in the Data Table \"trips\". JSON fields are stored as text.\nconst JSON_FIELDS = [\"car\", \"plan\", \"pending\", \"completed\", \"avoid\", \"tried_plan_b\"];\nconst LIST_FIELDS = [\"completed\", \"avoid\", \"tried_plan_b\"];\nfunction loadTrip(row, sessionId) {\n  const t = { session_id: sessionId, car: null, plan: null, pending: null, completed: [], avoid: [], tried_plan_b: [],\n              route_id: \"\",\n              mode: \"fastest\", replan_count: 0, position_km: 0, battery_pct: 0, clock: \"\",\n              consumption_factor: 1, status: \"new\", ...(row || {}) };\n  for (const k of JSON_FIELDS) if (typeof t[k] === \"string\") t[k] = t[k] ? JSON.parse(t[k]) : (LIST_FIELDS.includes(k) ? [] : null);\n  for (const k of [\"replan_count\", \"position_km\", \"battery_pct\", \"consumption_factor\"]) t[k] = Number(t[k] || 0);\n  if (!t.consumption_factor) t.consumption_factor = 1;\n  return t;\n}\nfunction tripRow(t) {\n  const row = {};\n  for (const k of [\"session_id\", \"route_id\", \"mode\", \"replan_count\", \"position_km\", \"battery_pct\", \"clock\",\n                   \"consumption_factor\", \"status\"]) row[k] = t[k];\n  for (const k of JSON_FIELDS) row[k] = t[k] == null ? \"\" : JSON.stringify(t[k]);\n  row.session_id = t.session_id;\n  return row;\n}\nconst remainingStops = (t) => (t.plan?.stops || [])\n  .map((s, i) => [i, s]).filter(([, s]) => s.km >= t.position_km - 1e-6 && !t.completed.includes(s.charger_id));\nfunction stopBrief(i, s) {\n  return { stop_number: i + 1, name: s.name, km: s.km, arrive: hm(s.arrival_time), arrive_pct: s.arrival_pct,\n           charge_to_pct: s.target_pct, charge_min: s.charge_min, plan_b: s.plan_b?.name || null,\n           status: s.status, reliability: s.reliability, night_confidence: s.night_confidence };\n}\nfunction planBrief(p) {\n  return { route_id: p.route_id, arrival_time: p.arrival_time, arrival_pct: p.arrival_pct,\n           problems: p.problems || [], stops: (p.stops || []).map((s, i) => stopBrief(i, s)) };\n}\n\n// Workflow \"DynAmic — Drive simulator\", node \"Move car and build event\".\n// (The CORE block above is pasted in by the build script, so this node can do the energy maths.)\n// 1. Moves the car from where it is now to \"Drive to km\", charging at any planned stop it passes,\n//    using the same maths as the planner (so battery and clock are realistic).\n// 2. Optionally creates a road event (charger offline, queue, heavy traffic...) for the agent to notice.\nconst f = $('On form submission').first().json;\nconst trips = $('Get all trips').all().map((i) => i.json).filter((r) => r && r.session_id);\nif (!trips.length) throw new Error(\"No trip yet. Plan a trip in the chat first.\");\nconst row = trips.sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))[0];   // latest trip\nconst trip = loadTrip(row, row.session_id);\nif (!trip.plan) throw new Error(\"The latest trip has no plan yet. Finish planning in the chat first.\");\n\nconst CHARGERS = Object.fromEntries(DATA.chargers.map((c) => [c.name, c.id]));\nconst SEGMENTS = { \"Bengaluru to Nelamangala\": \"S1\", \"Sakleshpur to Gundya (ghat)\": \"S6\", \"Gundya to Uppinangady\": \"S7\",\n                   \"Uppinangady to BC Road\": \"S8\", \"BC Road to Mangaluru\": \"S9\" };\nconst route = routeWithChargers(trip.route_id);\nconst target = Math.min(Number(f[\"Drive to km\"]), route.length_km);\nif (!(target > trip.position_km)) throw new Error(`The car is already at km ${trip.position_km}. Pick a km further along.`);\n\n// --- drive, charging at planned stops on the way\nlet pos = trip.position_km, soc = trip.battery_pct, clock = toMin(trip.clock);\nconst cf = f[\"Event\"] === \"Consumption up 30% (AC, headwind)\" ? 1.3 : trip.consumption_factor;\nconst log = [];\nfor (const [, s] of remainingStops(trip)) {\n  if (s.km > target) break;\n  const tr = traverse(trip.car, route, pos, s.km, clock, cf, {});\n  soc -= tr.energy_pct; clock = tr.arrival;\n  const charger = route.chargers.find((c) => c.id === s.charger_id);\n  const mins = chargeMinutes(trip.car, charger, Math.max(soc, 0), s.target_pct);\n  log.push(`charged at ${s.name} from ${Math.round(soc)}% to ${s.target_pct}% (${Math.round(mins)} min)`);\n  soc = s.target_pct; clock += mins; pos = s.km;\n  trip.completed.push(s.charger_id);\n}\nconst tr = traverse(trip.car, route, pos, target, clock, cf, {});\nsoc -= tr.energy_pct; clock = tr.arrival;\nif (f[\"Event\"] === \"Delay (accident, roadworks)\") clock += Number(f[\"Delay minutes\"] || 30);\n\nconst update = { position_km: target, battery_pct: r1(soc), clock: fmt(clock), consumption_factor: cf,\n                 completed: JSON.stringify(trip.completed), status: target >= route.length_km ? \"arrived\" : \"driving\" };\n\n// --- optional road event\nlet event = null;\nconst ch = CHARGERS[f[\"Charger\"]];\nswitch (f[\"Event\"]) {\n  case \"Charger goes offline\": event = { kind: \"charger\", target: ch, value: \"offline\", wait_min: 0 }; break;\n  case \"Charger has a queue\": event = { kind: \"charger\", target: ch, value: \"occupied\", wait_min: Number(f[\"Queue minutes\"] || 30) }; break;\n  case \"Charger back online\": event = { kind: \"charger\", target: ch, value: \"available\", wait_min: 0 }; break;\n  case \"Heavy traffic on a road section\": event = { kind: \"traffic\", target: SEGMENTS[f[\"Road section\"]], value: \"heavy\", wait_min: 0 }; break;\n}\nif (event) event.session_id = trip.session_id;\n\nconst message = (soc <= 0 ? \"The battery ran out before this point. \" : \"\") +\n  `Car is now at km ${target} at ${hm(update.clock)} with ${Math.round(soc)}% battery` +\n  (log.length ? ` (${log.join(\"; \")})` : \"\") + (event ? `. Event: ${f[\"Event\"]}${event.kind === \"charger\" ? \" at \" + f[\"Charger\"] : \"\"}` : \"\") +\n  \". Go back to the chat and type: drive update\";\nreturn [{ json: { session_id: trip.session_id, update, event, message } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "581bc088-8098-41d7-8fcf-85788d4e9f0f",
+      "name": "Move car and build event"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "oVlrBNkp3iwCr46x",
+          "mode": "list",
+          "cachedResultName": "trips",
+          "cachedResultUrl": "/projects/FhOqlKhTZaWWncWM/datatables/oVlrBNkp3iwCr46x"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "session_id",
+              "keyValue": "={{ $json.session_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "position_km": "={{ $json.update.position_km }}",
+            "battery_pct": "={{ $json.update.battery_pct }}",
+            "clock": "={{ $json.update.clock }}",
+            "consumption_factor": "={{ $json.update.consumption_factor }}",
+            "status": "={{ $json.update.status }}",
+            "completed": "={{ $json.update.completed }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "car",
+              "displayName": "car",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "route_id",
+              "displayName": "route_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "mode",
+              "displayName": "mode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "plan",
+              "displayName": "plan",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pending",
+              "displayName": "pending",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "completed",
+              "displayName": "completed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "avoid",
+              "displayName": "avoid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "tried_plan_b",
+              "displayName": "tried_plan_b",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "replan_count",
+              "displayName": "replan_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "position_km",
+              "displayName": "position_km",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "battery_pct",
+              "displayName": "battery_pct",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "clock",
+              "displayName": "clock",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "consumption_factor",
+              "displayName": "consumption_factor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        0
+      ],
+      "id": "380772e7-bae9-46eb-919b-0be3fbc5093f",
+      "name": "Update trip"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Get all trips",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get all trips": {
+      "main": [
+        [
+          {
+            "node": "Move car and build event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "road_events",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Show message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "road_events": {
+      "main": [
+        [
+          {
+            "node": "Show message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Move car and build event": {
+      "main": [
+        [
+          {
+            "node": "Update trip",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update trip": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "28d14b95-82b4-44b3-ad96-42d511992029",
+  "meta": {
+    "instanceId": "60b26c0e08080e10a5d77ec1e38ec5d8512fb7c4c86fea3f8bb2f6faa4d79e50"
+  },
+  "nodeGroups": [],
+  "id": "uOm09ZUHGjGXr0QM",
+  "tags": []
+}
