@@ -82,7 +82,18 @@ test("scores match Python (reliability, night confidence)", () => {
 console.log("Tools workflow, end to end (charger goes offline mid-drive)");
 test("unknown car is refused, not guessed", () => {
   const r = callTool("get_vehicle", { car: "Tesla Roadster" });
-  assert.equal(r.ok, false); assert.match(r.hint, /Do not guess/);
+  assert.equal(r.ok, false); assert.match(r.hint, /do not guess/i);
+});
+test("car names are matched forgivingly, but only to the two real cars", () => {
+  for (const name of ["Tata Nexon", "nexon", "Nexon EV Long Range", "TATA NEXON EV", "tata nexon ev (long range)"])
+    assert.equal(callTool("get_vehicle", { car: name }, "cars").car, "Tata Nexon EV (Long Range)", name);
+  for (const name of ["BE6", "Mahindra BE 6", "mahindra be-6", "be 6 79kwh"])
+    assert.equal(callTool("get_vehicle", { car: name }, "cars").car, "Mahindra BE 6 (79 kWh)", name);
+  for (const name of ["Tata Tigor EV", "MG ZS EV", "Hyundai Kona", "", "Mahindra XUV400"]) {
+    const r = callTool("get_vehicle", { car: name }, "cars");
+    assert.equal(r.ok, false, name);
+    assert.deepEqual(r.supported_cars, ["Tata Nexon EV (Long Range)", "Mahindra BE 6 (79 kWh)"]);
+  }
 });
 test("plan_stops refuses before the car is known", () => assert.equal(callTool("plan_stops", { route_id: "nh75_shiradi", battery_pct: 90, depart_time: "2026-12-05T06:00" }).ok, false));
 test("planning: vehicle → routes → traffic → plan → check stop → checks pass", () => {

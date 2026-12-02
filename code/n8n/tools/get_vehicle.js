@@ -248,10 +248,20 @@ function planStops(car, batteryPct, route, departTime, mode = "fastest", o = {})
 }
 
 // ---------------------------------------------------------------- data access
+// Car lookup is forgiving about how people write the name ("Tata Nexon", "nexon ev long range", "BE6"),
+// but it only ever matches the two cars in the data: anything else is unknown, never guessed.
+const CAR_KEYWORDS = { nexon_ev_lr: ["nexon"], mahindra_be6_79: ["be6", "be 6"] };
+const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 function findCar(name) {
-  const key = String(name || "").trim().toLowerCase();
-  return DATA.cars.find((c) => [c.id, c.name.toLowerCase(), ...c.aliases].includes(key)) || null;
+  const key = norm(name);
+  if (!key) return null;
+  const exact = DATA.cars.find((c) => [c.id, c.name, ...c.aliases].map(norm).includes(key));
+  if (exact) return exact;
+  const hits = DATA.cars.filter((c) => (CAR_KEYWORDS[c.id] || []).some((k) => ` ${key} `.includes(` ${k} `) ||
+                                                                       key.replace(/ /g, "").includes(k.replace(/ /g, ""))));
+  return hits.length === 1 ? hits[0] : null;
 }
+const SUPPORTED_CARS = () => DATA.cars.map((c) => c.name);
 function routeWithChargers(routeId) {
   const r = DATA.routes.find((x) => x.id === routeId);
   if (!r) return null;
@@ -334,7 +344,8 @@ const excluded = () => [...new Set([...Object.keys(WORLD.status).filter((id) => 
 const car = findCar(IN.car);
 if (!car) {
   return fail(`No data for '${IN.car}'.`, {
-    hint: "Do not guess specs. Ask the driver which supported car they drive: Tata Nexon EV (Long Range) or Mahindra BE 6 (79 kWh).",
+    supported_cars: SUPPORTED_CARS(),
+    hint: "These are the ONLY supported cars. Ask the driver which of them they drive, naming exactly these. Do not mention any other car and do not guess specs.",
   });
 }
 TRIP.car = car;

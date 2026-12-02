@@ -2,7 +2,8 @@
 const car = findCar(IN.car);
 if (!car) {
   return fail(`No data for '${IN.car}'.`, {
-    hint: "Do not guess specs. Ask the driver which supported car they drive: Tata Nexon EV (Long Range) or Mahindra BE 6 (79 kWh).",
+    supported_cars: SUPPORTED_CARS(),
+    hint: "These are the ONLY supported cars. Ask the driver which of them they drive, naming exactly these. Do not mention any other car and do not guess specs.",
   });
 }
 TRIP.car = car;
