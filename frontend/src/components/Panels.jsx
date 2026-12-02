@@ -14,7 +14,6 @@ const CAR_SPECS = Object.fromEntries(carsData.cars.map((c) => [c.id, c]));
 const CARS = [
   { key: "Tata Nexon", label: "Tata Nexon EV", spec: CAR_SPECS.nexon_ev_lr, sub: "Long Range · 44 kWh" },
   { key: "Mahindra BE 6", label: "Mahindra BE 6", spec: CAR_SPECS.mahindra_be6_79, sub: "79 kWh" },
-  { key: "other", label: "Another car", spec: null, sub: "The agent will check if it knows it" },
 ];
 const TIMES = [["06:00", "Early morning"], ["13:00", "Afternoon"], ["18:30", "Evening"], ["23:00", "Late night"]];
 const rangeKm = (spec, pct) => (spec ? Math.max(0, Math.round(((pct - 15) / 100) * spec.usable_kwh * 1000 / spec.consumption_wh_per_km)) : null);
@@ -22,19 +21,18 @@ const fmt12 = (t) => { const [h, m] = t.split(":").map(Number); return `${h % 12
 
 export function TripForm({ busy, onPlan }) {
   const [car, setCar] = useState(CARS[0].key);
-  const [other, setOther] = useState("");
   const [battery, setBattery] = useState(90);
   const [time, setTime] = useState("06:00");
   const [comfort, setComfort] = useState(false);
   const chosen = CARS.find((c) => c.key === car);
   const range = rangeKm(chosen.spec, battery);
   const night = (() => { const h = Number(time.slice(0, 2)); return h >= 17 || h < 4; })();
-  const carName = car === "other" ? other.trim() : car;
+  const carName = car;
   const submit = (e) => {
     e.preventDefault();
     const [hh, mm] = time.split(":").map(Number);
     const t = `${hh % 12 || 12}${mm ? `:${String(mm).padStart(2, "0")}` : ""}${hh < 12 ? "am" : "pm"}`;
-    onPlan(`Plan my trip: ${carName || "an unknown car"}, ${battery}%, leaving 5 Dec ${t}.${comfort ? " I prefer comfortable, well-lit stops." : ""}`);
+    onPlan(`Plan my trip: ${carName}, ${battery}%, leaving 5 Dec ${t}.${comfort ? " I prefer comfortable, well-lit stops." : ""}`);
   };
   const tone = battery >= 60 ? "good" : battery >= 30 ? "ok" : "low";
   return (
@@ -47,13 +45,12 @@ export function TripForm({ busy, onPlan }) {
         <div className="cars">
           {CARS.map((c) => (
             <button type="button" key={c.key} className={`car-card ${car === c.key ? "on" : ""}`} onClick={() => setCar(c.key)} aria-pressed={car === c.key}>
-              <span className="ico" aria-hidden="true">{c.key === "other" ? "＋" : "🚙"}</span>
+              <span className="ico" aria-hidden="true">🚙</span>
               <span className="nm">{c.label}</span>
               <span className="sb">{c.sub}</span>
             </button>
           ))}
         </div>
-        {car === "other" && <input className="other" value={other} onChange={(e) => setOther(e.target.value)} placeholder="Type the car, e.g. MG ZS EV" autoFocus />}
       </fieldset>
 
       <div className="row two">
@@ -95,10 +92,10 @@ export function TripForm({ busy, onPlan }) {
 
       <div className="submit-bar">
         <div className="summary">
-          <b>{car === "other" ? carName || "Another car" : chosen.label}</b> · {battery}% · leaving {fmt12(time)} · {comfort ? "comfortable stops" : "fastest"}
+          <b>{chosen.label}</b> · {battery}% · leaving {fmt12(time)} · {comfort ? "comfortable stops" : "fastest"}
           <div className="fine">Charger data in this demo is simulated.</div>
         </div>
-        <button className="primary big" disabled={busy || (car === "other" && !other.trim())}>Plan my trip</button>
+        <button className="primary big" disabled={busy}>Plan my trip</button>
       </div>
     </form>
   );
