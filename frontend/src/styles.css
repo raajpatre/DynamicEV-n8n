@@ -89,7 +89,7 @@ button.link { background: none; border: 0; padding: 0; color: var(--sign); text-
 
 /* route strip */
 .strip { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px 8px; overflow-x: auto; position: relative; }
-.strip svg.road { width: 100%; min-width: 700px; display: block; }
+.strip svg.road { width: 100%; min-width: 720px; display: block; border-radius: 10px; }
 .legend svg { flex: none; }
 .strip-head { display: flex; justify-content: space-between; align-items: baseline; font-size: .9rem; color: var(--muted); padding: 0 4px 2px; }
 .strip-head b { color: var(--ink); }
@@ -97,8 +97,9 @@ button.link { background: none; border: 0; padding: 0; color: var(--sign); text-
 .t-town { font-size: 13px; font-weight: 600; fill: var(--ink); } .t-muted { font-size: 11px; font-weight: 400; fill: var(--muted); }
 .t-label { font-size: 12px; font-weight: 800; fill: var(--ink); } .t-small { font-size: 11px; fill: var(--muted); }
 .t-kw { font-size: 13px; font-weight: 800; fill: var(--ink); } .t-kwu { font-size: 9px; font-weight: 700; fill: var(--muted); }
-.t-ghat { font-size: 11px; font-weight: 700; fill: #7a6a2e; letter-spacing: .02em; }
-.t-bang { font-size: 12px; font-weight: 800; fill: #fff; } .t-pill { font-size: 10px; font-weight: 800; fill: #fff; }
+.t-ghat { font-size: 12px; font-weight: 800; fill: #fff; paint-order: stroke; stroke: #2e6b3a; stroke-width: 3px; }
+.t-tag { font-size: 11px; font-weight: 800; fill: #fff; } .t-tag.dark { fill: var(--ink); }
+.t-pill { font-size: 10.5px; font-weight: 800; fill: #fff; }
 .pulse { animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .45; } }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .78rem; color: var(--muted); padding: 6px 4px 2px; border-top: 1px solid #eef0ea; margin-top: 4px; }
@@ -183,6 +184,15 @@ button:active:not(:disabled) { transform: scale(.97); }
 .strip .driven { transition: width .8s var(--ease); }
 .strip .car { transition: transform .8s var(--ease); }
 .strip .mark { animation: markIn .45s var(--ease) both; }
-.strip .pop circle { transform-box: fill-box; transform-origin: center; animation: pop .4s var(--ease) both; }
+.strip .pop { transform-box: fill-box; transform-origin: left center; animation: pop .4s var(--ease) both; }
+.strip .sky { transition: fill .8s ease; }
+.strip .sun { transition: cx .8s var(--ease), cy .8s var(--ease); }
+.strip .star { animation: twinkle 3s ease-in-out infinite; }
+.strip .star:nth-child(3n) { animation-delay: 1s; } .strip .star:nth-child(3n+1) { animation-delay: 2s; }
+.strip .waves { animation: drift 4s linear infinite; }
+.strip .flag.wave { transform-box: fill-box; transform-origin: left center; animation: flagWave 1.2s ease-in-out infinite; }
+@keyframes twinkle { 50% { opacity: .3; } }
+@keyframes drift { from { transform: translateX(0); } to { transform: translateX(-12px); } }
+@keyframes flagWave { 50% { transform: skewY(-6deg) scaleX(.92); } }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
