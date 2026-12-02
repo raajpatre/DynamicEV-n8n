@@ -86,16 +86,22 @@ button.link { background: none; border: 0; padding: 0; color: var(--sign); text-
 .fine { font-size: .78rem; color: var(--muted); margin-top: 6px; }
 
 /* route strip */
-.strip { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px 4px; overflow-x: auto; }
-.strip svg { width: 100%; min-width: 680px; display: block; }
-.t-town { font-size: 13px; fill: var(--ink); } .t-muted { font-size: 11px; fill: var(--muted); }
-.t-label { font-size: 12px; font-weight: 800; fill: var(--ink); } .t-kw { font-size: 10px; font-weight: 700; fill: var(--ink); }
-.t-ghat { font-size: 11px; font-weight: 700; fill: #7a6a2e; }
-.t-bang { font-size: 11px; font-weight: 800; fill: #fff; } .t-problem { font-size: 10px; font-weight: 700; }
+.strip { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px 8px; overflow-x: auto; position: relative; }
+.strip svg.road { width: 100%; min-width: 700px; display: block; }
+.legend svg { flex: none; }
+.strip-head { display: flex; justify-content: space-between; align-items: baseline; font-size: .9rem; color: var(--muted); padding: 0 4px 2px; }
+.strip-head b { color: var(--ink); }
+.strip-head .prog { font-weight: 800; color: var(--sign); font-variant-numeric: tabular-nums; }
+.t-town { font-size: 13px; font-weight: 600; fill: var(--ink); } .t-muted { font-size: 11px; font-weight: 400; fill: var(--muted); }
+.t-label { font-size: 12px; font-weight: 800; fill: var(--ink); } .t-small { font-size: 11px; fill: var(--muted); }
+.t-kw { font-size: 13px; font-weight: 800; fill: var(--ink); } .t-kwu { font-size: 9px; font-weight: 700; fill: var(--muted); }
+.t-ghat { font-size: 11px; font-weight: 700; fill: #7a6a2e; letter-spacing: .02em; }
+.t-bang { font-size: 12px; font-weight: 800; fill: #fff; } .t-pill { font-size: 10px; font-weight: 800; fill: #fff; }
 .car { transition: transform .8s ease; }
 .pulse { animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .45; } }
-.legend { font-size: .78rem; color: var(--muted); padding: 2px 6px 6px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .78rem; color: var(--muted); padding: 6px 4px 2px; border-top: 1px solid #eef0ea; margin-top: 4px; }
+.legend .lg { display: inline-flex; align-items: center; gap: 5px; }
 
 /* drive */
 .drive { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 4px 14px 12px; margin-top: 14px; }

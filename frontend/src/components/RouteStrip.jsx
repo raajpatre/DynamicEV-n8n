@@ -2,7 +2,40 @@
 // problems on the road and the car. Everything comes from the trip returned by n8n.
 import corridor from "../lib/corridor.json";
 
-const W = 1000, L = 40, R = 960;
+const W = 1000, L = 48, R = 952, ROAD_Y = 104;
+
+// Put town labels in up to three rows so neighbours never overlap.
+function layoutTowns(towns, x) {
+  const rowEnds = [-Infinity, -Infinity, -Infinity];
+  return towns.map(([name, km], i) => {
+    const w = (name.length + String(km).length + 1) * 7.2;
+    const cx = x(km);
+    const anchor = i === 0 ? "start" : i === towns.length - 1 ? "end" : "middle";
+    const left = anchor === "start" ? cx : anchor === "end" ? cx - w : cx - w / 2;
+    let row = rowEnds.findIndex((end) => end + 10 < left);
+    if (row < 0) row = rowEnds.indexOf(Math.min(...rowEnds));
+    rowEnds[row] = left + w;
+    return { name, km, cx, anchor, y: ROAD_Y + 38 + row * 18 };
+  });
+}
+
+function Legend() {
+  const item = (svg, text) => (
+    <span className="lg"><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true">{svg}</svg>{text}</span>
+  );
+  return (
+    <div className="legend">
+      {item(<><rect x="5" y="1" width="12" height="16" rx="5" fill="#fff" stroke="var(--asphalt)" strokeWidth="1.5" /><rect x="5.5" y="1.5" width="11" height="6" rx="4" fill="var(--stone)" /></>, "Planned stop")}
+      {item(<rect x="5" y="2" width="12" height="14" rx="5" fill="#fff" stroke="var(--asphalt)" strokeDasharray="2 2" />, "Plan B")}
+      {item(<rect x="5" y="2" width="12" height="14" rx="5" fill="var(--stone)" opacity=".5" stroke="var(--asphalt)" strokeDasharray="2 2" />, "Proposed change")}
+      {item(<circle cx="11" cy="9" r="4" fill="var(--muted)" />, "Other charger")}
+      {item(<circle cx="11" cy="9" r="7" fill="var(--stop)" />, "Problem reported")}
+      {item(<rect x="1" y="6" width="20" height="7" rx="3.5" fill="var(--sign)" />, "Driven")}
+      {item(<rect x="1" y="6" width="20" height="7" rx="3.5" fill="var(--stop)" opacity=".8" />, "Heavy traffic")}
+      {item(<rect x="1" y="3" width="20" height="13" fill="url(#lg-ghat)" />, "Ghat (steep)")}
+    </div>
+  );
+}
 
 export default function RouteStrip({ trip }) {
   const routeId = trip?.route_id || "nh75_shiradi";
@@ -20,81 +53,89 @@ export default function RouteStrip({ trip }) {
     if (e.kind === "charger") status[e.target] = e;
     if (e.kind === "traffic" && e.value === "heavy") heavy.add(e.target);
   }
-  const pos = trip?.plan ? trip.position_km || 0 : null;
-  const towns = [[route.segments[0].from, 0], ...route.segments.map((s) => [s.to, s.to_km])];
+  const pos = trip?.plan ? Math.min(trip.position_km || 0, total) : null;
+  const towns = layoutTowns([[route.segments[0].from, 0], ...route.segments.map((s) => [s.to, s.to_km])], x);
+  const arrived = pos != null && pos >= total;
 
   return (
     <div className="strip">
-      <svg viewBox={`0 0 ${W} 160`} role="img" aria-label="Route from Bengaluru to Mangaluru with charging stops">
-        {route.segments.map((s) => (
+      <div className="strip-head">
+        <span><b>{route.name}</b> · {total} km</span>
+        {pos != null && <span className="prog">{arrived ? "Arrived" : `km ${Math.round(pos)} of ${total}`}</span>}
+      </div>
+      <svg className="road" viewBox={`0 0 ${W} 200`} role="img" aria-label="Route from Bengaluru to Mangaluru with charging stops">
+        <defs>
+          <pattern id="ghat" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="8" height="8" fill="var(--ghat)" /><line x1="0" y1="0" x2="0" y2="8" stroke="#d8cc9d" strokeWidth="3" />
+          </pattern>
+        </defs>
+        {/* ghat sections */}
+        {route.segments.filter((s) => s.terrain_factor < 0.9).map((s) => (
           <g key={s.id}>
-            {s.terrain_factor < 0.9 && (
-              <>
-                <rect x={x(s.from_km)} y="62" width={x(s.to_km) - x(s.from_km)} height="40" fill="var(--ghat)" />
-                <text x={(x(s.from_km) + x(s.to_km)) / 2} y="114" textAnchor="middle" className="t-ghat">ghat section</text>
-              </>
-            )}
+            <rect x={x(s.from_km)} y={ROAD_Y - 22} width={x(s.to_km) - x(s.from_km)} height="44" rx="6" fill="url(#ghat)" />
+            <text x={(x(s.from_km) + x(s.to_km)) / 2} y={ROAD_Y - 28} textAnchor="middle" className="t-ghat">Shiradi Ghat</text>
           </g>
         ))}
-        <rect x={L} y="72" width={R - L} height="20" rx="10" fill="var(--asphalt)" />
+        {/* road */}
+        <rect x={L - 8} y={ROAD_Y - 11} width={R - L + 16} height="22" rx="11" fill="var(--asphalt)" />
         {route.segments.filter((s) => heavy.has(s.id)).map((s) => (
-          <rect key={s.id} x={x(s.from_km)} y="72" width={x(s.to_km) - x(s.from_km)} height="20" fill="var(--stop)" opacity=".75" />
+          <rect key={s.id} x={x(s.from_km)} y={ROAD_Y - 11} width={x(s.to_km) - x(s.from_km)} height="22" fill="var(--stop)" opacity=".8" />
         ))}
-        {pos > 0 && <rect x={L} y="72" width={x(pos) - L} height="20" rx="10" fill="var(--sign)" />}
-        <line x1={L + 10} y1="82" x2={R - 10} y2="82" stroke="#fff" strokeWidth="2" strokeDasharray="10 9" opacity=".75" />
-        {towns.map(([name, km], k) => {
-          const y = k % 2 === 0 ? 136 : 152;
-          return (
-            <g key={name}>
-              <line x1={x(km)} y1="92" x2={x(km)} y2={y - 12} stroke="var(--line)" />
-              <text x={x(km)} y={y} textAnchor={km === 0 ? "start" : km === total ? "end" : "middle"} className="t-town">
-                {name} <tspan className="t-muted">{km}</tspan>
-              </text>
-            </g>
-          );
-        })}
+        {pos > 0 && <rect x={L - 8} y={ROAD_Y - 11} width={x(pos) - L + 8} height="22" rx="11" fill="var(--sign)" />}
+        <line x1={L} y1={ROAD_Y} x2={R} y2={ROAD_Y} stroke="#fff" strokeWidth="2" strokeDasharray="12 10" opacity=".7" />
+        {/* towns */}
+        {towns.map((t) => (
+          <g key={t.name}>
+            <line x1={t.cx} y1={ROAD_Y + 11} x2={t.cx} y2={t.y - 13} stroke="var(--line)" />
+            <circle cx={t.cx} cy={ROAD_Y + 11} r="2.5" fill="var(--muted)" />
+            <text x={t.cx} y={t.y} textAnchor={t.anchor} className="t-town">{t.name} <tspan className="t-muted">{t.km}</tspan></text>
+          </g>
+        ))}
+        {/* chargers */}
         {chargers.map((c) => {
           const cx = x(c.km), ev = status[c.id];
           const st = ev ? ev.value : c.default_status;
+          const problem = st === "offline" || st === "occupied";
           let mark;
           if (c.id in planned) {
-            const fill = done.has(c.id) ? "var(--ok)" : "var(--stone)";
+            const isDone = done.has(c.id);
             mark = (
               <g>
-                <rect x={cx - 14} y="22" width="28" height="38" rx="12" fill="#fff" stroke="var(--asphalt)" strokeWidth="2" />
-                <rect x={cx - 13} y="23" width="26" height="13" rx="11" fill={fill} />
-                <line x1={cx} y1="60" x2={cx} y2="72" stroke="var(--asphalt)" strokeWidth="2" />
-                <text x={cx} y="16" textAnchor="middle" className="t-label">{done.has(c.id) ? "charged" : `Stop ${planned[c.id] + 1}`}</text>
-                <text x={cx} y="53" textAnchor="middle" className="t-kw">{c.power_kw}kW</text>
+                <text x={cx} y="14" textAnchor="middle" className="t-label">{isDone ? "Charged ✓" : `Stop ${planned[c.id] + 1}`}</text>
+                <rect x={cx - 20} y="20" width="40" height="50" rx="16" fill="#fff" stroke="var(--asphalt)" strokeWidth="2" />
+                <path d={`M${cx - 19} 36 V35 a15 15 0 0 1 15 -14 h8 a15 15 0 0 1 15 14 V36 Z`} fill={isDone ? "var(--ok)" : "var(--stone)"} />
+                <text x={cx} y="53" textAnchor="middle" className="t-kw">{c.power_kw}</text>
+                <text x={cx} y="64" textAnchor="middle" className="t-kwu">kW</text>
+                <line x1={cx} y1="70" x2={cx} y2={ROAD_Y - 11} stroke="var(--asphalt)" strokeWidth="2" />
               </g>
             );
           } else if (proposed.has(c.id)) {
             mark = (
               <g className="pulse">
-                <rect x={cx - 12} y="30" width="24" height="30" rx="10" fill="var(--stone)" opacity=".45" stroke="var(--asphalt)" strokeDasharray="3 2" />
-                <text x={cx} y="24" textAnchor="middle" className="t-label">Proposed</text>
-                <line x1={cx} y1="60" x2={cx} y2="72" stroke="var(--asphalt)" />
+                <text x={cx} y="26" textAnchor="middle" className="t-label">Proposed</text>
+                <rect x={cx - 15} y="32" width="30" height="38" rx="12" fill="var(--stone)" opacity=".5" stroke="var(--asphalt)" strokeWidth="1.5" strokeDasharray="4 3" />
+                <line x1={cx} y1="70" x2={cx} y2={ROAD_Y - 11} stroke="var(--asphalt)" strokeDasharray="3 3" />
               </g>
             );
           } else if (backups.has(c.id)) {
             mark = (
               <g>
-                <rect x={cx - 9} y="38" width="18" height="24" rx="8" fill="#fff" stroke="var(--asphalt)" strokeDasharray="3 2" />
-                <text x={cx} y="33" textAnchor="middle" className="t-muted">Plan B</text>
-                <line x1={cx} y1="62" x2={cx} y2="72" stroke="var(--muted)" />
+                <text x={cx} y="34" textAnchor="middle" className="t-small">Plan B</text>
+                <rect x={cx - 12} y="40" width="24" height="30" rx="10" fill="#fff" stroke="var(--asphalt)" strokeWidth="1.5" strokeDasharray="4 3" />
+                <line x1={cx} y1="70" x2={cx} y2={ROAD_Y - 11} stroke="var(--muted)" strokeDasharray="3 3" />
               </g>
             );
-          } else mark = <circle cx={cx} cy="62" r="4" fill="var(--muted)" />;
-          const problem = st === "offline" || st === "occupied";
+          } else mark = <circle cx={cx} cy={ROAD_Y - 22} r="4.5" fill="var(--muted)" />;
           return (
             <g key={c.id}>
               <title>{`${c.name} (km ${c.km}, ${c.power_kw} kW)${ev ? `: ${ev.value}` : ""}`}</title>
               {mark}
               {problem && (
                 <g>
-                  <circle cx={cx + 14} cy="26" r="8" fill={st === "offline" ? "var(--stop)" : "var(--alert)"} />
-                  <text x={cx + 14} y="30" textAnchor="middle" className="t-bang">!</text>
-                  <text x={cx + 25} y="30" className="t-problem" fill={st === "offline" ? "var(--stop)" : "var(--alert)"}>
+                  <circle cx={cx + 22} cy="24" r="9" fill={st === "offline" ? "var(--stop)" : "var(--alert)"} />
+                  <text x={cx + 22} y="28" textAnchor="middle" className="t-bang">!</text>
+                  <rect x={cx + 33} y="16" width={st === "offline" ? 50 : 80} height="16" rx="8" fill={st === "offline" ? "var(--stop)" : "var(--alert)"} />
+                  <text x={cx + 33 + (st === "offline" ? 25 : 40)} y="28" textAnchor="middle" className="t-pill">
                     {st === "offline" ? "offline" : `queue ${ev.wait_min} min`}
                   </text>
                 </g>
@@ -102,17 +143,27 @@ export default function RouteStrip({ trip }) {
             </g>
           );
         })}
+        {/* destination flag */}
+        <g>
+          <line x1={R + 2} y1={ROAD_Y - 11} x2={R + 2} y2={ROAD_Y - 40} stroke="var(--asphalt)" strokeWidth="2" />
+          <path d={`M${R + 2} ${ROAD_Y - 40} h18 l-5 6 l5 6 h-18 Z`} fill={arrived ? "var(--ok)" : "var(--asphalt)"} />
+        </g>
+        {/* car */}
         {pos != null && (
           <g className="car" style={{ transform: `translateX(${x(pos)}px)` }}>
-            <circle cx="0" cy="82" r="14" fill="#fff" stroke="var(--sign)" strokeWidth="3" />
-            <text x="0" y="87" textAnchor="middle" fontSize="15">🚗</text>
+            <circle cx="0" cy={ROAD_Y} r="17" fill="#fff" stroke="var(--sign)" strokeWidth="3" />
+            <text x="0" y={ROAD_Y + 6} textAnchor="middle" fontSize="17">🚗</text>
           </g>
         )}
       </svg>
-      <div className="legend">
-        Yellow milestone: planned stop · dashed: Plan B · faded: proposed change · ! problem reported ·
-        green road: driven so far · red road: heavy traffic
-      </div>
+      <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
+        <defs>
+          <pattern id="lg-ghat" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="6" height="6" fill="var(--ghat)" /><line x1="0" y1="0" x2="0" y2="6" stroke="#d8cc9d" strokeWidth="2.5" />
+          </pattern>
+        </defs>
+      </svg>
+      <Legend />
     </div>
   );
 }
