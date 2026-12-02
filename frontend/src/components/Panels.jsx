@@ -1,6 +1,7 @@
 // The main panel changes with the trip's phase, so there is always one obvious next step.
 import { useEffect, useState } from "react";
 import corridor from "../lib/corridor.json";
+import carsData from "../lib/cars.json";
 import { hm } from "../lib/narrate.js";
 
 const TOTAL_KM = 352;
@@ -8,47 +9,97 @@ const minsBetween = (a, b) => Math.round((Date.parse(`${b}:00Z`) - Date.parse(`$
 const dur = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`);
 
 // ---------------------------------------------------------------- 1. plan
-const CARS = [["Tata Nexon", "Tata Nexon EV"], ["Mahindra BE 6", "Mahindra BE 6"]];
+// Specs only drive the hints in this form; the agent looks the car up itself.
+const CAR_SPECS = Object.fromEntries(carsData.cars.map((c) => [c.id, c]));
+const CARS = [
+  { key: "Tata Nexon", label: "Tata Nexon EV", spec: CAR_SPECS.nexon_ev_lr, sub: "Long Range · 44 kWh" },
+  { key: "Mahindra BE 6", label: "Mahindra BE 6", spec: CAR_SPECS.mahindra_be6_79, sub: "79 kWh" },
+  { key: "other", label: "Another car", spec: null, sub: "The agent will check if it knows it" },
+];
+const TIMES = [["06:00", "Early morning"], ["13:00", "Afternoon"], ["18:30", "Evening"], ["23:00", "Late night"]];
+const rangeKm = (spec, pct) => (spec ? Math.max(0, Math.round(((pct - 15) / 100) * spec.usable_kwh * 1000 / spec.consumption_wh_per_km)) : null);
+const fmt12 = (t) => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`; };
+
 export function TripForm({ busy, onPlan }) {
-  const [car, setCar] = useState(CARS[0][0]);
+  const [car, setCar] = useState(CARS[0].key);
   const [other, setOther] = useState("");
   const [battery, setBattery] = useState(90);
   const [time, setTime] = useState("06:00");
   const [comfort, setComfort] = useState(false);
+  const chosen = CARS.find((c) => c.key === car);
+  const range = rangeKm(chosen.spec, battery);
+  const night = (() => { const h = Number(time.slice(0, 2)); return h >= 17 || h < 4; })();
+  const carName = car === "other" ? other.trim() : car;
   const submit = (e) => {
     e.preventDefault();
     const [hh, mm] = time.split(":").map(Number);
     const t = `${hh % 12 || 12}${mm ? `:${String(mm).padStart(2, "0")}` : ""}${hh < 12 ? "am" : "pm"}`;
-    const carName = car === "other" ? other.trim() || "an unknown car" : car;
-    onPlan(`Plan my trip: ${carName}, ${battery}%, leaving 5 Dec ${t}.${comfort ? " I prefer comfortable, well-lit stops." : ""}`);
+    onPlan(`Plan my trip: ${carName || "an unknown car"}, ${battery}%, leaving 5 Dec ${t}.${comfort ? " I prefer comfortable, well-lit stops." : ""}`);
   };
+  const tone = battery >= 60 ? "good" : battery >= 30 ? "ok" : "low";
   return (
     <form className="panel plan-form" onSubmit={submit}>
-      <h2>Where are you driving?</h2>
-      <p className="lead">Bengaluru to Mangaluru, 352 km. Tell the agent about your car and it plans every charging stop, with a backup for each.</p>
-      <div className="fields">
-        <label>Your car
-          <div className="seg">
-            {CARS.map(([v, label]) => (
-              <button type="button" key={v} className={car === v ? "on" : ""} onClick={() => setCar(v)}>{label}</button>
-            ))}
-            <button type="button" className={car === "other" ? "on" : ""} onClick={() => setCar("other")}>Other</button>
+      <h2>Plan your drive</h2>
+      <p className="lead">Bengaluru to Mangaluru, 352 km over the Western Ghats. The agent picks every charging stop and keeps a backup for each.</p>
+
+      <fieldset className="row">
+        <legend><span className="n">1</span> Your car</legend>
+        <div className="cars">
+          {CARS.map((c) => (
+            <button type="button" key={c.key} className={`car-card ${car === c.key ? "on" : ""}`} onClick={() => setCar(c.key)} aria-pressed={car === c.key}>
+              <span className="ico" aria-hidden="true">{c.key === "other" ? "＋" : "🚙"}</span>
+              <span className="nm">{c.label}</span>
+              <span className="sb">{c.sub}</span>
+            </button>
+          ))}
+        </div>
+        {car === "other" && <input className="other" value={other} onChange={(e) => setOther(e.target.value)} placeholder="Type the car, e.g. MG ZS EV" autoFocus />}
+      </fieldset>
+
+      <div className="row two">
+        <fieldset>
+          <legend><span className="n">2</span> Battery right now</legend>
+          <div className="battery">
+            <div className={`pct ${tone}`}>{battery}<small>%</small></div>
+            <div className="range">{range != null ? <>about <b>{range} km</b> before the 15% reserve</> : "range depends on the car"}</div>
           </div>
-          {car === "other" && <input value={other} onChange={(e) => setOther(e.target.value)} placeholder="Which car? e.g. MG ZS EV" autoFocus />}
-        </label>
-        <label>Battery now <b className="big">{battery}%</b>
-          <input type="range" min="10" max="100" step="5" value={battery} onChange={(e) => setBattery(Number(e.target.value))} />
-        </label>
-        <label>Leaving at (5 Dec)
-          <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
-        </label>
-        <label className="toggle">
-          <input type="checkbox" checked={comfort} onChange={(e) => setComfort(e.target.checked)} />
-          <span>Prefer comfortable stops (lit, staffed, food), even if a little slower</span>
-        </label>
+          <input type="range" min="10" max="100" step="5" value={battery} onChange={(e) => setBattery(Number(e.target.value))}
+                 style={{ "--fill": `${((battery - 10) / 90) * 100}%` }} className={`slider ${tone}`} aria-label="Battery percentage" />
+          <div className="ticks"><span>10%</span><span>50%</span><span>100%</span></div>
+        </fieldset>
+        <fieldset>
+          <legend><span className="n">3</span> Leaving on 5 Dec at</legend>
+          <div className="times">
+            {TIMES.map(([t, label]) => (
+              <button type="button" key={t} className={time === t ? "on" : ""} onClick={() => setTime(t)}>
+                <b>{fmt12(t)}</b><span>{label}</span>
+              </button>
+            ))}
+          </div>
+          <label className="custom-time">or pick a time <input type="time" value={time} onChange={(e) => setTime(e.target.value || "06:00")} /></label>
+          {night && <div className="hint-night">🌙 You'll arrive at stops after dark, so the agent also scores each stop's night confidence.</div>}
+        </fieldset>
       </div>
-      <button className="primary big" disabled={busy}>Plan my trip</button>
-      <p className="fine">Charger data in this demo is simulated.</p>
+
+      <fieldset className="row">
+        <legend><span className="n">4</span> What kind of stops?</legend>
+        <div className="prefs">
+          <button type="button" className={!comfort ? "on" : ""} onClick={() => setComfort(false)} aria-pressed={!comfort}>
+            <b>⚡ Fastest</b><span>Fewest minutes on the road</span>
+          </button>
+          <button type="button" className={comfort ? "on" : ""} onClick={() => setComfort(true)} aria-pressed={comfort}>
+            <b>☕ Comfortable</b><span>Lit, staffed, food nearby, even if a little slower</span>
+          </button>
+        </div>
+      </fieldset>
+
+      <div className="submit-bar">
+        <div className="summary">
+          <b>{car === "other" ? carName || "Another car" : chosen.label}</b> · {battery}% · leaving {fmt12(time)} · {comfort ? "comfortable stops" : "fastest"}
+          <div className="fine">Charger data in this demo is simulated.</div>
+        </div>
+        <button className="primary big" disabled={busy || (car === "other" && !other.trim())}>Plan my trip</button>
+      </div>
     </form>
   );
 }
