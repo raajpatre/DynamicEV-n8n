@@ -1,0 +1,1 @@
+{"rel": {"value": 35, "reasons": ["no live status reported", "rated 3.6/5 from 8 reviews", "2 failure report(s) in the last 30 days", "slow charger (25 kW)"], "unknowns": ["live status", "review volume (fewer than 10 reviews)"]}, "night": {"value": 25, "reasons": ["arrival after dark (22:10)", "site is lit", "not staffed", "closed at arrival time"], "unknowns": ["food_late"]}}
