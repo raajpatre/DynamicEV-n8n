@@ -1,7 +1,7 @@
 # DynAmic React app
 
-A friendlier face on the n8n workflows. Chat with the agent, approve or reject its changes, watch the car on
-the route strip, drive and cause problems, and see which tools the agent used, with a link to each run in n8n.
+A guided front end for the n8n workflows: plan a trip with a form, review the plan, drive, throw problems at
+it with one click, and answer the agent's proposals. The chat on the side is for questions and answers.
 
 Set up n8n first (Phase 8 of `../docs/02-build-guide.md`), then:
 
@@ -16,10 +16,10 @@ Open http://localhost:5173.
 | File | What it does |
 | --- | --- |
 | `src/lib/api.js` | The three n8n calls: chat, get trip, drive |
-| `src/App.jsx` | Page layout, status panel, sends messages and drive actions, refreshes the trip |
-| `src/components/Chat.jsx` | Messages, quick-start prompts, tool-call list per reply, approve/reject card |
+| `src/App.jsx` | Works out the current phase (plan, review, drive, decide, arrived) and shows one panel for it |
+| `src/components/Panels.jsx` | One panel per phase: trip form, agent-working checklist, your plan, drive + what-ifs, decision card, arrived |
+| `src/components/Chat.jsx` | Side chat: short replies, "How did it decide?" with the tool calls and a link to the n8n run |
 | `src/components/RouteStrip.jsx` | The road: towns, ghat, chargers, stops, Plan B, problems, the car |
-| `src/components/Trip.jsx` | Drive controls, battery and position, stop cards with scores |
 | `src/lib/narrate.js` | Turns tool calls into plain sentences |
 | `vite.config.js` | Forwards `/n8n/*` to your n8n, so the browser needs no CORS setup |
 

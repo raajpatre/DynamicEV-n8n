@@ -358,9 +358,10 @@ if (kind === "plan_b") {
   const i = Number(IN.stop_number) - 1;
   if (!(i >= 0 && i < stops.length)) return fail(`There is no stop ${IN.stop_number}.`);
   const stop = stops[i];
-  if (TRIP.tried_plan_b.includes(stop.charger_id) || !stop.plan_b) {
+  const behind = stop.plan_b && stop.plan_b.km <= TRIP.position_km;      // the car already drove past the backup
+  if (TRIP.tried_plan_b.includes(stop.charger_id) || !stop.plan_b || behind) {
     TRIP.tried_plan_b.push(stop.charger_id);
-    return out({ ok: false, no_backup: true, message: `No usable Plan B for ${stop.name}. Call propose_change with change_kind "replan" instead.` }, TRIP);
+    return out({ ok: false, no_backup: true, message: `No usable Plan B for ${stop.name}${behind ? " (the car has already passed it)" : ""}. Call propose_change with change_kind "replan" instead.` }, TRIP);
   }
   TRIP.tried_plan_b.push(stop.charger_id);
   if (stop.status !== "offline") TRIP.avoid.push(stop.charger_id);     // offline ones are excluded anyway

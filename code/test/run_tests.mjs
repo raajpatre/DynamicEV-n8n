@@ -143,6 +143,16 @@ test("re-plan limit: after 5 changes the agent must hand back", () => {
   db.trips.find((x) => x.session_id === "chat-1").replan_count = 5;
   assert.equal(callTool("propose_change", { change_kind: "replan", reason: "test" }).handed_back, true);
 });
+test("a Plan B the car has already passed is not offered; the agent is told to re-plan", () => {
+  callTool("get_vehicle", { car: "nexon" }, "passed");
+  callTool("plan_stops", { route_id: "nh75_shiradi", battery_pct: 90, depart_time: "2026-12-05T06:00" }, "passed");
+  runNode("simulator/move_car.js", { "Drive webhook": [{ body: { sessionId: "passed", driveToKm: 170 } }], "Get all trips": db.trips });
+  const i = db.trips.findIndex((x) => x.session_id === "passed"); db.trips[i].position_km = 170;
+  const r = callTool("propose_change", { change_kind: "plan_b", stop_number: 1, reason: "offline" }, "passed");
+  assert.equal(r.no_backup, true); assert.match(r.message, /already passed/);
+  const re = callTool("propose_change", { change_kind: "replan", stop_number: 0, reason: "offline" }, "passed");
+  assert.equal(re.waiting_for_driver, true);
+});
 test("tell-agent nodes read the Tools workflow's { result }", () => {
   const r = runNode("agent/tell_agent_approved.js", { "Approval gate": [{ sessionId: "chat-1" }],
     "Apply change": [{ result: { ok: true, applied: "plan_b", from: "A", to: "B", arrival_time: "14:10", arrival_pct: 31 } }] });

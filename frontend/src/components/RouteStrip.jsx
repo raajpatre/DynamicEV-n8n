@@ -1,6 +1,7 @@
 // The road from Bengaluru to Mangaluru as a little landscape: the real shape of the route (Deccan plateau,
 // the Shiradi Ghat drop, the coast), a sky that follows the trip's clock, charging stops, Plan B,
 // problems on the road and the car. Everything comes from the trip returned by n8n.
+import { useState } from "react";
 import corridor from "../lib/corridor.json";
 
 const W = 1000, L = 44, R = 900, ROAD_Y = 172, GROUND_Y = 150;
@@ -53,6 +54,7 @@ function Legend() {
 }
 
 export default function RouteStrip({ trip }) {
+  const [showKey, setShowKey] = useState(false);
   const routeId = trip?.route_id || "nh75_shiradi";
   const route = corridor.routes.find((r) => r.id === routeId) || corridor.routes[0];
   const total = route.segments[route.segments.length - 1].to_km;
@@ -94,8 +96,11 @@ export default function RouteStrip({ trip }) {
   return (
     <div className="strip">
       <div className="strip-head">
-        <span><b>{route.name}</b> · {total} km · drops about 900 m to the coast</span>
-        {pos != null && <span className="prog">{arrived ? "Arrived" : `km ${Math.round(pos)} of ${total}`}</span>}
+        <span><b>{route.name}</b> · {total} km</span>
+        <span className="right">
+          {pos != null && <span className="prog">{arrived ? "Arrived" : `km ${Math.round(pos)} of ${total}`}</span>}
+          <button className="link" onClick={() => setShowKey(!showKey)} aria-expanded={showKey}>{showKey ? "Hide map key" : "Map key"}</button>
+        </span>
       </div>
       <svg className="road" viewBox={`0 0 ${W} 250`} role="img" aria-label="Route from Bengaluru to Mangaluru with charging stops">
         <defs>
@@ -219,12 +224,17 @@ export default function RouteStrip({ trip }) {
         {pos != null && (
           <g className="car" style={{ transform: `translateX(${x(pos)}px)` }}>
             <ellipse cx="0" cy={ROAD_Y + 15} rx="14" ry="3" fill="#000" opacity=".15" />
+            <g className="carpill" style={{ transform: `translateX(${Math.max(0, 50 - x(pos)) + Math.min(0, W - 50 - x(pos))}px)` }}>
+              <rect x="-42" y={ROAD_Y - 52} width="84" height="22" rx="11" fill="var(--asphalt)" />
+              <text x="0" y={ROAD_Y - 37} textAnchor="middle" className="t-tag">🔋 {Math.round(trip.battery_pct)}% · {String(trip.clock || "").slice(-5)}</text>
+
+            </g>
             <circle cx="0" cy={ROAD_Y} r="17" fill="#fff" stroke="var(--sign)" strokeWidth="3" />
             <text x="0" y={ROAD_Y + 6} textAnchor="middle" fontSize="17">🚗</text>
           </g>
         )}
       </svg>
-      <Legend />
+      {showKey && <Legend />}
     </div>
   );
 }
