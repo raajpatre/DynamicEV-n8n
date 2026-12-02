@@ -18,7 +18,7 @@ what you are building, why each piece exists, and in what order.
 | No change to the plan without the driver's approval | Yes, and stronger: the yes/no is handled by plain nodes *before* the AI runs |
 | Hand back after 5 re-plans | Yes, enforced inside `propose_change` |
 | Never say "safe" | Yes, an output filter node rewrites it |
-| Groq live model | Yes, `openai/gpt-oss-120b` on Groq, reached through the OpenAI Chat Model node (Groq's API is OpenAI-compatible, and that node has retries) |
+| Live model | Changed: Google Gemini Flash (free tier) via the Google Gemini Chat Model node. Groq's free tier (8,000 tokens a minute) is too small for one plan (about 10,000 tokens). The Python app still uses Groq |
 
 ## 2. What is different (say this honestly in the viva)
 
@@ -28,8 +28,8 @@ what you are building, why each piece exists, and in what order.
   "drive update" in the chat. In Python the simulator stepped automatically every 20 km.
 - **Memory is visible**: the trip lives in an n8n Data Table you can open and read, and the conversation lives
   in n8n's Simple Memory.
-- **No offline scripted mode.** The n8n version always uses the live Groq model. Groq's free tier allows about
-  8,000 tokens a minute, so a plan takes 10 to 60 seconds.
+- **No offline scripted mode.** The n8n version always uses a live model: Google Gemini Flash on the free tier
+  (Groq's free tier was too small for one plan). A plan takes about 10 to 30 seconds.
 - **Run logs** are n8n's execution history (every node's input and output), instead of `runs/*.json`.
 
 ## 3. Architecture
@@ -42,7 +42,7 @@ flowchart TD
         AG -->|"pending change + 'yes'"| AP["Apply change<br/>(runs tool workflow)"] --> TA["Tell agent: approved"] --> AI
         AG -->|"pending change + 'no'"| DC["Discard change"] --> TR["Tell agent: rejected"] --> AI
         AG -->|anything else| AI
-        AI["AI Agent<br/>Groq model + Simple Memory<br/>max 15 steps"] --> OF["Output filter<br/>(no 'safe')"] --> R["Reply in chat"]
+        AI["AI Agent<br/>Gemini model + Simple Memory<br/>max 15 steps"] --> OF["Output filter<br/>(no 'safe')"] --> R["Reply in chat"]
         AI -. "7 tools (Call n8n Workflow Tool)" .-> TW
     end
     subgraph T["Workflow 2: DynAmic — Tools"]
@@ -114,7 +114,7 @@ flowchart TD
 | `app.py` (Streamlit) | Chat trigger (planning, talking) + Form trigger (drive simulator) |
 | `dynamic/agent/loop.py` | AI Agent node (Tools Agent), Max Iterations 15 |
 | `dynamic/agent/llm.py` `SYSTEM_PROMPT` | AI Agent → System Message ([prompts/system-prompt.md](../prompts/system-prompt.md)) |
-| `GroqLLM` (with retries) | OpenAI Chat Model sub-node pointed at Groq, Max Retries 6 |
+| `GroqLLM` | Google Gemini Chat Model sub-node (Flash, free tier) |
 | `Session.state` | Data Table `trips` + Simple Memory |
 | `dynamic/agent/tools.py` (10 tools) | Workflow "DynAmic — Tools" (9 Code nodes; 7 are offered to the AI) |
 | `dynamic/core/*.py` | The CORE block at the top of each tool Code node ([code/src/core.js](../code/src/core.js)) |
@@ -132,10 +132,10 @@ Each phase ends with something you can run and see. Times are rough first-time e
 
 | # | Phase | You build | Done when | Time |
 | --- | --- | --- | --- | --- |
-| 0 | Set up n8n | n8n running, Groq credential | n8n opens in the browser and the Groq credential test passes | 20 min |
+| 0 | Set up n8n | n8n running, Gemini credential | n8n opens in the browser and the credential saves | 20 min |
 | 1 | Memory | Data Tables `trips` and `road_events` | Both tables exist with the columns above | 10 min |
 | 2 | Tools workflow | Trigger, 2 Data Table reads, Switch, 9 Code nodes, save + return | Running it by hand with test input returns a plan and saves a row in `trips` | 60 min |
-| 3 | Agent workflow (basic) | Chat trigger, AI Agent, Groq model, memory, 7 tools, output filter | In the chat, "Plan my trip: Nexon, 90%, 6am" returns a plan with Hassan and a Plan B | 60 min |
+| 3 | Agent workflow (basic) | Chat trigger, AI Agent, Gemini model, memory, 7 tools, output filter | In the chat, "Plan my trip: Nexon, 90%, 6am" returns a plan with Hassan and a Plan B | 60 min |
 | 4 | Approval gate | Get trip, Approval gate, Switch, apply/discard branches | Typing "yes" after a proposal applies it without the AI deciding | 30 min |
 | 5 | Drive simulator | Form, Get all trips, Move car, Update trip, Insert road event | Form "drive to km 120, Hassan offline" → chat "drive update" → agent proposes Plan B | 40 min |
 | 6 | Hardening | Error handling, limits, tidy names and sticky notes | The 6 test cases in the guide behave as listed | 30 min |

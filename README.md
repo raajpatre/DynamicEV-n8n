@@ -29,7 +29,7 @@ the reference: this version uses the same planner maths, ported to JavaScript an
 
 | Workflow | Trigger | Job |
 | --- | --- | --- |
-| DynAmic — Agent | Chat message | Approval gate, then the AI Agent (Groq + memory + 7 tools), then the output filter |
+| DynAmic — Agent | Chat message | Approval gate, then the AI Agent (Gemini + memory + 7 tools), then the output filter |
 | DynAmic — Tools | Called by the agent | Runs one tool: planner maths, scores, checks, proposed changes; saves the trip |
 | DynAmic — Drive simulator | Form | Moves the car along the road and injects problems (charger offline, queue, traffic) |
 

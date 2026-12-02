@@ -15,7 +15,7 @@ for the node name and look for the same option.
 
 ---
 
-## Phase 0 · Set up n8n and Groq (20 min)
+## Phase 0 · Set up n8n (20 min)
 
 **0.1 Start n8n.** You have Docker installed, so run this in a terminal and leave it running:
 
@@ -29,12 +29,8 @@ Open http://localhost:5678 and create the owner account (this stays on your mach
 workflows, Data Tables and credentials when you stop and restart it. Data Tables need a recent n8n
 (1.113 or newer); the image above is the latest.
 
-**0.2 Add the Groq credential.** Left menu → **Credentials** (or Overview → Credentials) → **Create** →
-search **Groq** → paste your Groq API key (the same one that is in `DynamicEV-combined/.env`) → **Save**.
-It should say the connection test passed.
-
-*What is happening:* n8n stores the key encrypted in its own database. Workflows only reference the
-credential by name, so the key never appears in exported workflow files.
+**0.2 Model key.** You add the Google Gemini key in step 3.3. n8n stores keys encrypted as *credentials*;
+workflows only reference them by name, so keys never appear in exported workflow files.
 
 ---
 
@@ -230,7 +226,7 @@ Newer n8n only lets one workflow call another if the called workflow is publishe
 
 ```
 When chat message received → AI Agent → Output filter
-                               ├ Chat Model: Groq
+                               ├ Chat Model: Google Gemini
                                ├ Memory: Simple Memory
                                └ Tools: 7 × Call n8n Workflow Tool → "DynAmic — Tools"
 ```
@@ -251,21 +247,19 @@ tool, n8n runs it, feeds the result back, and repeats until the model writes a r
 system message holds the rules: which tool to use when, never compute numbers, always ask before changing
 the plan, never say "safe".
 
-**3.3 Chat Model.** n8n's own *Groq Chat Model* node has no retry setting, and Groq's free tier (about 8,000
-tokens a minute) runs out in the middle of a plan. So we reach Groq through the **OpenAI Chat Model** node,
-which does have retries. This works because Groq speaks the same API as OpenAI.
+**3.3 Chat Model: Google Gemini (free tier).** One plan uses about 10,000 tokens. Groq's free tier allows only
+about 8,000 a minute, so we use Gemini, whose free tier allows far more per minute.
 
-1. **Credentials → Create → OpenAI.** API Key: your Groq key. **Base URL**: `https://api.groq.com/openai/v1`.
-   Name it `Groq (OpenAI-compatible)` and save.
-2. Click the agent's **Chat Model** connector → **OpenAI Chat Model** → that credential.
-3. **Model**: pick `openai/gpt-oss-120b` from the list (or choose *By ID* and type it).
-4. **Options → Add Option**: **Max Retries** `6`, **Sampling Temperature** `0.1`, **Timeout** `120000`.
-   If you see **Use Responses API**, turn it **off** (Groq is used through the classic chat API here).
+1. Get a free key at https://aistudio.google.com/apikey (sign in with a Google account → **Create API key**).
+2. **Credentials → Create → Google Gemini (PaLM) API**. Paste the key, leave the host as it is, save.
+3. Click the agent's **Chat Model** connector → **Google Gemini Chat Model** → that credential.
+4. **Model**: the newest *Flash* model in the list (for example `models/gemini-flash-latest` or
+   `models/gemini-2.5-flash`). Avoid *Pro* models: their free limits are much lower.
+5. **Options → Sampling Temperature** `0.1`.
 
-*What is happening:* the model is the "brain" that chooses tools. Low temperature keeps its choices consistent.
-One plan uses 10,000 to 15,000 tokens, so it *will* hit Groq's per-minute limit. Each retry waits longer
-(about 1, 2, 4, 8, 16, 32 seconds), which lets the limit reset, so the agent pauses and carries on instead of
-failing with "too many requests". A plan can take 30 to 60 seconds on the free tier; that is normal.
+*What is happening:* the model is the "brain" that chooses tools; low temperature keeps its choices consistent.
+The free tier counts *requests* per minute (around 10) as well as tokens: one plan is about 7 requests, so
+wait a few seconds between chat messages during the demo.
 
 **3.4 Memory.** Click **Memory** → **Simple Memory** → Context Window Length `20`.
 
@@ -289,7 +283,7 @@ For each one:
 | get_traffic_reserve | Traffic per road section for a route and the battery reserve kept for it. | route_id (from get_routes); depart_time |
 | plan_stops | Plan charging stops with a Plan B for each. Starts a new trip. | route_id; battery_pct (current battery %); depart_time; mode (fastest or comfort) |
 | check_stop | Live status, reliability and night-confidence scores, with reasons, for one planned stop. | stop_number (1 for the first stop) |
-| run_checks | Re-check every remaining stop from where the car is now. Returns triggers (problems) with a suggested action. Call after planning and on every drive update. | none |
+| run_checks | Re-check every remaining stop from where the car is now. Returns triggers (problems) with a suggested action. Call after planning and on every drive update. | reason (why you are checking, for example "after planning" or "drive update"). The tool ignores it; Gemini needs every tool to have at least one input |
 | propose_change | Prepare a change to the plan and wait for the driver's yes or no. change_kind plan_b switches one stop to its Plan B; replan re-plans the rest of the trip. | change_kind (plan_b or replan); stop_number (stop to switch, 0 for replan); reason (the trigger in plain words) |
 
 *What is happening:* each tool node is a "button" the model can press. The description is what the model reads
@@ -432,7 +426,7 @@ agent re-checking every 20 km.
 
 **6.2 Errors it cannot.** On the AI Agent node: Settings → **On Error** → *Continue (using error output)*.
 Connect the error output to an **Edit Fields** node named `Error reply` with one field `output` =
-`The live model hit a problem ({{ $json.error }}). Groq's free tier allows about 8,000 tokens a minute, so wait a minute and try again.`
+`The live model hit a problem ({{ $json.error }}). The free model tier limits requests per minute, so wait a minute and try again.`
 
 **6.3 Limits.** Max Iterations 15 (agent), re-plan limit 5 (inside `propose_change`), approval gate (Phase 4).
 These are your "execution limits" from the course guidelines.
@@ -460,7 +454,8 @@ These are your "execution limits" from the course guidelines.
 | --- | --- |
 | `Referenced node doesn't exist` / `node 'Get trip' hasn't been executed` | A node name does not match, or *Always Output Data* is off on a Data Table node |
 | Tool returns `The car is not known yet` | The model skipped `get_vehicle`. Check the system message is pasted fully |
-| `Rate limit reached ... tokens per minute` or "The service is receiving too many requests" | Groq free tier (about 8,000 tokens a minute; a plan needs more). use the **OpenAI Chat Model** with the Groq base URL and **Max Retries 6** (step 3.3), and wait a minute between test chats. For a smooth demo, Groq's paid Developer tier has much higher limits |
+| "Rate limit", "quota exceeded" or "too many requests" | Free-tier limit of the model. With Gemini: wait a minute (requests per minute) or until tomorrow (requests per day), or pick a *Flash-Lite* model, which allows more requests |
+| Gemini error about a tool's parameters being empty | Every tool needs at least one ✨ input. Give `run_checks` the `reason` input (step 3.5) |
 | The agent changes the plan without asking | It can't: changes are only *proposed*. Check `pending` in `trips`; only the gate applies it |
 | Plan looks wrong | Run `node code/test/run_tests.mjs` to confirm the code; check the Data Table row's `position_km` and `road_events` |
 | "Workflow is not active and cannot be executed" | Publish (activate) **DynAmic — Tools**, and publish again after every change to it. If you chat through the chat's own URL instead of **Open chat**, publish **DynAmic — Agent** too |
