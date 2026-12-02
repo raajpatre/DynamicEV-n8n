@@ -23,7 +23,8 @@ the reference: this version uses the same planner maths, ported to JavaScript an
 | `code/build.mjs` | Rebuilds `code/n8n/` after you change `code/src/` |
 | `code/test/` | Tests that run the node code outside n8n, including a check against the Python planner |
 | `data/` | Mock corridor and car data (same as the Python app; chargers are invented) |
-| `workflows/` | Where your exported n8n workflows go at the end |
+| `workflows/` | Your exported n8n workflows, plus `DynAmic — Web API.json` for the React app |
+| `frontend/` | React app on top of the workflows (Phase 8 of the guide) |
 
 ## The three workflows
 
@@ -32,6 +33,7 @@ the reference: this version uses the same planner maths, ported to JavaScript an
 | DynAmic — Agent | Chat message | Approval gate, then the AI Agent (Gemini + memory + 7 tools), then the output filter |
 | DynAmic — Tools | Called by the agent | Runs one tool: planner maths, scores, checks, proposed changes; saves the trip |
 | DynAmic — Drive simulator | Form | Moves the car along the road and injects problems (charger offline, queue, traffic) |
+| DynAmic — Web API | Webhooks | Gives the React app the trip state and a drive button (same code as the simulator) |
 
 ## Checking the code
 

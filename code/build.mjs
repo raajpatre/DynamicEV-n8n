@@ -24,5 +24,6 @@ for (const f of fs.readdirSync(path.join(here, "src/tools")).sort()) {
 const plain = { approval_gate: "Approval gate", tell_agent_approved: "Tell agent: approved",
                 tell_agent_rejected: "Tell agent: rejected", output_filter: "Output filter" };
 for (const [f, node] of Object.entries(plain)) made.push(out(`agent/${f}.js`, banner(node, "DynAmic — Agent") + read(`src/other/${f}.js`)));
-made.push(out("simulator/move_car.js", banner("Move car and build event", "DynAmic — Drive simulator") + data + core + "\n" + read("src/other/simulator_event.js")));
+made.push(out("simulator/move_car.js", banner("Move car and build event", "DynAmic — Drive simulator and DynAmic — Web API") + data + core + "\n" + read("src/other/simulator_event.js")));
+made.push(out("web-api/trip_state.js", banner("Trip state", "DynAmic — Web API") + read("src/other/trip_state.js")));
 console.log("built:\n  " + made.join("\n  "));

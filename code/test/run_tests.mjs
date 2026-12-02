@@ -155,8 +155,49 @@ test("rejecting a change clears it", () => {
   assert.equal(gate("no thanks", "chat-2").route, "reject");
   assert.equal(callTool("discard_change", {}, "chat-2").ok, true);
 });
-test("output filter removes 'safe' wording", () => {
-  const r = runNode("agent/output_filter.js", { $input: [{ output: "This stop is safe and the safest option." }] });
+test("output filter removes 'safe' wording and returns the agent's tool steps", () => {
+  const code = fs.readFileSync(path.join(n8nDir, "agent/output_filter.js"), "utf8");
+  const items = [{ json: { output: "This stop is safe and the safest option.", intermediateSteps: [
+    { action: { tool: "get_vehicle", toolInput: { car: "nexon" } }, observation: JSON.stringify([{ result: { ok: true, car: "Tata Nexon EV (Long Range)" } }]) },
+    { action: { tool: "run_checks", toolInput: {} }, observation: '{"result":{"ok":true,"triggers":[]}}' }] } }];
+  const $ = (n) => { if (n === "Approval gate") return { first: () => ({ json: { route: "agent" } }) }; throw new Error("no node " + n); };
+  const r = new Function("$", "$input", "$execution", "$workflow", code)($, { first: () => items[0] }, { id: "42" }, { id: "wf1" })[0].json;
   assert.equal(r.output, "This stop is within limits and the lowest-risk option.");
+  assert.deepEqual(r.steps.map((s) => s.tool), ["get_vehicle", "run_checks"]);
+  assert.equal(r.steps[0].result.car, "Tata Nexon EV (Long Range)");
+  assert.deepEqual(r.steps[1].result.triggers, []);
+  assert.equal(r.executionId, "42"); assert.equal(r.gate, "agent");
+});
+
+console.log("Web API workflow (used by the React app)");
+const apiDrive = (body) => {
+  const r = runNode("simulator/move_car.js", { "Drive webhook": [{ body }], "Get all trips": db.trips.length ? db.trips : [{}] });
+  const i = db.trips.findIndex((x) => x.session_id === r.session_id);
+  db.trips[i] = { ...db.trips[i], ...r.update, updatedAt: String(++clock).padStart(6, "0") };
+  if (r.event) db.road_events.push(r.event);
+  return r;
+};
+test("drive webhook moves the trip named by sessionId (not just the latest)", () => {
+  callTool("get_vehicle", { car: "nexon" }, "react-1");
+  callTool("plan_stops", { route_id: "nh75_shiradi", battery_pct: 90, depart_time: "2026-12-05T06:00" }, "react-1");
+  callTool("get_vehicle", { car: "be6" }, "react-2");                       // a newer, different trip
+  const r = apiDrive({ sessionId: "react-1", driveToKm: 60 });
+  assert.equal(r.session_id, "react-1"); assert.match(r.message, /km 60/);
+});
+test("an event can be injected without moving the car", () => {
+  const r = apiDrive({ sessionId: "react-1", driveToKm: 0, event: "Charger has a queue", charger: "Hassan Bypass Supercharge", queueMinutes: 35 });
+  assert.match(r.message, /still at km 60/);
+  assert.deepEqual(r.event, { kind: "charger", target: "C04", value: "occupied", wait_min: 35, session_id: "react-1" });
+  assert.equal(callTool("run_checks", {}, "react-1").triggers[0].type, "charger_occupied");
+});
+test("trip state endpoint returns parsed objects", () => {
+  const rows = (sid) => db.trips.filter((r) => r.session_id === sid);
+  const r = runNode("web-api/trip_state.js", { "Trip webhook": [{ query: { sessionId: "react-1" } }],
+    "Get trip (API)": rows("react-1"), "Get road events (API)": db.road_events.filter((e) => e.session_id === "react-1") });
+  assert.equal(r.found, true); assert.equal(r.position_km, 60);
+  assert.equal(r.plan.stops[0].name, "Hassan Bypass Supercharge");
+  assert.deepEqual(r.events, [{ kind: "charger", target: "C04", value: "occupied", wait_min: 35 }]);
+  const none = runNode("web-api/trip_state.js", { "Trip webhook": [{ query: { sessionId: "nope" } }], "Get trip (API)": [{}], "Get road events (API)": [{}] });
+  assert.equal(none.found, false);
 });
 console.log(`\n${passed} passed`);

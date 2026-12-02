@@ -450,6 +450,62 @@ These are your "execution limits" from the course guidelines.
 
 ---
 
+## Phase 8 · Connect the React app (15 min in n8n)
+
+The React app in `frontend/` is a friendlier face on the same workflows: chat with approve/reject buttons, a
+route strip that moves the car, stop cards with scores, drive buttons, and a list of the tools the agent used
+with a link to each run in n8n. n8n stays the brain; React only calls three URLs.
+
+| React needs | Comes from |
+| --- | --- |
+| Send a chat message, get the reply + tools used | `DynAmic — Agent`, through its Chat Trigger made public |
+| The trip (plan, position, pending change) | `DynAmic — Web API`: `GET /webhook/dynamic/trip?sessionId=…` |
+| Move the car / cause a problem | `DynAmic — Web API`: `POST /webhook/dynamic/drive` |
+
+**8.1 Import the Web API workflow.** Workflows → **Import from file** → `workflows/DynAmic — Web API.json`.
+It already points at your `trips` and `road_events` tables. It contains two small flows:
+- *Trip webhook → Get trip (API) → Get road events (API) → Trip state → Respond with trip*
+- *Drive webhook → Get all trips → Move car and build event → Update trip → Event? → Insert road event → Respond*
+The drive flow reuses `move_car.js` (the same code as your form): it notices it was called by `Drive webhook`
+instead of the form and reads the request body. **Publish** it.
+
+**8.2 Make the agent's chat reachable.** In **DynAmic — Agent**:
+1. **When chat message received** → turn on **Make Chat Publicly Available** → Mode **Embedded Chat** →
+   Authentication **None** → Options → **Allowed Origins (CORS)** `*`.
+2. **AI Agent** → Options → **Add Option** → **Return Intermediate Steps** → on.
+3. **Output filter** → replace the code with the new `code/n8n/agent/output_filter.js`. It still removes "safe",
+   and now also returns the tools the agent used (`steps`), the approval gate's decision (`gate`) and this run's
+   id (`executionId`), so React can show them and link to the run.
+4. **Publish**.
+
+*What is happening:* the chat trigger already has a URL (`/webhook/<id>/chat`); making it public lets an app
+other than n8n's own chat window post to it. "Return Intermediate Steps" makes the AI Agent hand over the list
+of tool calls instead of only the final text.
+
+**8.3 Optional: comfort mode.** In the **plan_stops** tool node, click ✨ on `mode` too (description: *fastest,
+or comfort if the driver asks for comfortable or well-lit stops*). Without it, every plan uses fastest mode.
+
+**8.4 Run the app.**
+
+```bash
+cd frontend
+npm install
+cp .env.example .env
+npm run dev
+```
+
+Open http://localhost:5173. `.env` already holds your chat id and Agent workflow id (from your export).
+The dev server forwards `/n8n/...` to http://localhost:5678, so no browser CORS problems.
+
+**8.5 The live-demo switch.** Tick **Watch it live in n8n** in the app to use n8n's *test* URL. Then, before each
+message, click **Execute workflow** in the DynAmic — Agent tab: n8n waits for one request, and when you send
+from React you can watch the canvas light up node by node. Without the switch, everything runs on the published
+workflow and every reply has an **Open this run in n8n** link that opens exactly that run.
+
+**8.6 Test without using model quota.** `node code/test/mock_n8n.mjs` starts a stand-in for n8n on port 5679 that
+runs the same Code-node files with a scripted agent instead of Gemini. Start the app against it with
+`N8N_URL=http://localhost:5679 npm run dev`.
+
 ## Troubleshooting
 
 | Problem | Cause and fix |
