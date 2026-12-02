@@ -498,8 +498,7 @@ Open http://localhost:5173. `.env` already holds your chat id and Agent workflow
 The dev server forwards `/n8n/...` to http://localhost:5678, so no browser CORS problems.
 
 **8.5 Showing n8n during the demo.** Every reply in the app has an **Open this run in n8n** link that opens
-exactly that run, with each node's input and output and every tool the agent called, in order. The toolbar
-also links to the Agent workflow itself.
+exactly that run, with each node's input and output and every tool the agent called, in order.
 
 **8.6 Test without using model quota.** `node code/test/mock_n8n.mjs` starts a stand-in for n8n on port 5679 that
 runs the same Code-node files with a scripted agent instead of Gemini. Start the app against it with

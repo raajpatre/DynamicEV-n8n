@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import { drive, getTrip, sendChat } from "./lib/api.js";
-import { agentUrl } from "./lib/config.js";
 import { STATUS_TEXT, hm } from "./lib/narrate.js";
 import Chat from "./components/Chat.jsx";
 import RouteStrip from "./components/RouteStrip.jsx";
@@ -88,7 +87,6 @@ export default function App() {
       </header>
 
       <div className="toolbar">
-        <a className="hint" href={agentUrl()} target="_blank" rel="noreferrer">Open the agent workflow in n8n</a>
         <span className="spacer" />
         <button onClick={reset} disabled={!!busy}>New trip</button>
       </div>
