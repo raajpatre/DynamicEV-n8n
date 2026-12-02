@@ -251,13 +251,21 @@ tool, n8n runs it, feeds the result back, and repeats until the model writes a r
 system message holds the rules: which tool to use when, never compute numbers, always ask before changing
 the plan, never say "safe".
 
-**3.3 Chat Model.** Click the **Chat Model** connector under the agent → **Groq Chat Model** → credential from
-Phase 0 → model `openai/gpt-oss-120b` → options: Sampling Temperature `0.1`, Max Retries `6`.
+**3.3 Chat Model.** n8n's own *Groq Chat Model* node has no retry setting, and Groq's free tier (about 8,000
+tokens a minute) runs out in the middle of a plan. So we reach Groq through the **OpenAI Chat Model** node,
+which does have retries. This works because Groq speaks the same API as OpenAI.
 
-*What is happening:* the model is the "brain" that chooses tools. Low temperature keeps its choices
-consistent. Retries matter: Groq's free tier allows about 8,000 tokens a minute and one plan uses 10,000 to 15,000, so the
-model *will* hit the limit mid-plan. Each retry waits longer (about 1, 2, 4, 8, 16, 32 seconds), which lets the
-per-minute window reset and the agent carry on instead of failing with "too many requests".
+1. **Credentials → Create → OpenAI.** API Key: your Groq key. **Base URL**: `https://api.groq.com/openai/v1`.
+   Name it `Groq (OpenAI-compatible)` and save.
+2. Click the agent's **Chat Model** connector → **OpenAI Chat Model** → that credential.
+3. **Model**: pick `openai/gpt-oss-120b` from the list (or choose *By ID* and type it).
+4. **Options → Add Option**: **Max Retries** `6`, **Sampling Temperature** `0.1`, **Timeout** `120000`.
+   If you see **Use Responses API**, turn it **off** (Groq is used through the classic chat API here).
+
+*What is happening:* the model is the "brain" that chooses tools. Low temperature keeps its choices consistent.
+One plan uses 10,000 to 15,000 tokens, so it *will* hit Groq's per-minute limit. Each retry waits longer
+(about 1, 2, 4, 8, 16, 32 seconds), which lets the limit reset, so the agent pauses and carries on instead of
+failing with "too many requests". A plan can take 30 to 60 seconds on the free tier; that is normal.
 
 **3.4 Memory.** Click **Memory** → **Simple Memory** → Context Window Length `20`.
 
@@ -452,7 +460,7 @@ These are your "execution limits" from the course guidelines.
 | --- | --- |
 | `Referenced node doesn't exist` / `node 'Get trip' hasn't been executed` | A node name does not match, or *Always Output Data* is off on a Data Table node |
 | Tool returns `The car is not known yet` | The model skipped `get_vehicle`. Check the system message is pasted fully |
-| `Rate limit reached ... tokens per minute` or "The service is receiving too many requests" | Groq free tier (about 8,000 tokens a minute; a plan needs more). Groq Chat Model → Options → **Max Retries 6**, and wait a minute between test chats. For a smooth demo, Groq's paid Developer tier has much higher limits |
+| `Rate limit reached ... tokens per minute` or "The service is receiving too many requests" | Groq free tier (about 8,000 tokens a minute; a plan needs more). use the **OpenAI Chat Model** with the Groq base URL and **Max Retries 6** (step 3.3), and wait a minute between test chats. For a smooth demo, Groq's paid Developer tier has much higher limits |
 | The agent changes the plan without asking | It can't: changes are only *proposed*. Check `pending` in `trips`; only the gate applies it |
 | Plan looks wrong | Run `node code/test/run_tests.mjs` to confirm the code; check the Data Table row's `position_km` and `road_events` |
 | "Workflow is not active and cannot be executed" | Publish (activate) **DynAmic — Tools**, and publish again after every change to it. If you chat through the chat's own URL instead of **Open chat**, publish **DynAmic — Agent** too |

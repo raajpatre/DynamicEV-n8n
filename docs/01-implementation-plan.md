@@ -18,7 +18,7 @@ what you are building, why each piece exists, and in what order.
 | No change to the plan without the driver's approval | Yes, and stronger: the yes/no is handled by plain nodes *before* the AI runs |
 | Hand back after 5 re-plans | Yes, enforced inside `propose_change` |
 | Never say "safe" | Yes, an output filter node rewrites it |
-| Groq live model | Yes, Groq Chat Model node, `openai/gpt-oss-120b` |
+| Groq live model | Yes, `openai/gpt-oss-120b` on Groq, reached through the OpenAI Chat Model node (Groq's API is OpenAI-compatible, and that node has retries) |
 
 ## 2. What is different (say this honestly in the viva)
 
@@ -114,7 +114,7 @@ flowchart TD
 | `app.py` (Streamlit) | Chat trigger (planning, talking) + Form trigger (drive simulator) |
 | `dynamic/agent/loop.py` | AI Agent node (Tools Agent), Max Iterations 15 |
 | `dynamic/agent/llm.py` `SYSTEM_PROMPT` | AI Agent → System Message ([prompts/system-prompt.md](../prompts/system-prompt.md)) |
-| `GroqLLM` | Groq Chat Model sub-node |
+| `GroqLLM` (with retries) | OpenAI Chat Model sub-node pointed at Groq, Max Retries 6 |
 | `Session.state` | Data Table `trips` + Simple Memory |
 | `dynamic/agent/tools.py` (10 tools) | Workflow "DynAmic — Tools" (9 Code nodes; 7 are offered to the AI) |
 | `dynamic/core/*.py` | The CORE block at the top of each tool Code node ([code/src/core.js](../code/src/core.js)) |
