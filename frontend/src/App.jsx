@@ -86,11 +86,6 @@ export default function App() {
         <div className="meta">{trip?.car ? `${trip.car.name} · ${hm(trip.clock)} · ${Math.round(trip.battery_pct)}%` : "AI trip agent running in n8n"}</div>
       </header>
 
-      <div className="toolbar">
-        <span className="spacer" />
-        <button onClick={reset} disabled={!!busy}>New trip</button>
-      </div>
-
       {error && <div className="banner" key={error}>{error}</div>}
 
       <div className={`now ${trip?.pending ? "wait" : trip?.status === "handed_back" ? "bad" : ""}`}>
@@ -106,7 +101,7 @@ export default function App() {
       </div>
 
       <main className="grid">
-        <Chat messages={messages} busy={busy} trip={trip} onSend={send} />
+        <Chat messages={messages} busy={busy} trip={trip} onSend={send} onReset={reset} />
         <div className="side">
           <RouteStrip trip={trip} />
           <DriveControls trip={trip} busy={!!busy} onDrive={onDrive} autoUpdate={autoUpdate} setAutoUpdate={setAutoUpdate} />

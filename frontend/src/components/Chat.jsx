@@ -72,7 +72,7 @@ function ApprovalCard({ trip, busy, onSend }) {
   );
 }
 
-export default function Chat({ messages, busy, trip, onSend }) {
+export default function Chat({ messages, busy, trip, onSend, onReset }) {
   const [draft, setDraft] = useState("");
   const end = useRef(null);
   useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, busy, trip?.pending]);
@@ -84,6 +84,10 @@ export default function Chat({ messages, busy, trip, onSend }) {
   };
   return (
     <section className="chat" aria-label="Chat with the agent">
+      <div className="chat-head">
+        <span>Chat with the agent</span>
+        <button onClick={onReset} disabled={!!busy || !messages.length} title="Start over with a fresh trip">New trip</button>
+      </div>
       <div className="msgs">
         {!messages.length && (
           <div className="empty">
