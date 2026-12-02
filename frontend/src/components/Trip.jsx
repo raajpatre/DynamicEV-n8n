@@ -24,7 +24,7 @@ export function Stops({ trip }) {
       <h3>Charging stops</h3>
       {!stops.length && <div className="card">No charging stop needed: Mangaluru is reachable above the reserve.</div>}
       {stops.map((s, i) => (
-        <div key={s.charger_id} className={`ms ${done.has(s.charger_id) ? "done" : ""}`}>
+        <div key={`${s.charger_id}-${trip.replan_count}`} className={`ms ${done.has(s.charger_id) ? "done" : ""}`} style={{ animationDelay: `${i * 90}ms` }}>
           <div className="stone"><div className="cap">{done.has(s.charger_id) ? "✓" : `Stop ${i + 1}`}</div><div className="kmv">{s.km}<small>km</small></div></div>
           <div>
             <div className="title">{s.name}{done.has(s.charger_id) ? " · charged" : ""}</div>
@@ -49,10 +49,10 @@ export function OnTheRoad({ trip }) {
   return (
     <section aria-label="Car now">
       <div className="facts">
-        <div className="fact"><div className="v">km {Math.round(trip.position_km || 0)}</div><div className="l">Position</div></div>
-        <div className="fact"><div className="v">{hm(trip.clock)}</div><div className="l">Clock</div></div>
-        <div className="fact"><div className="v">{hm(trip.plan.arrival_time)}</div><div className="l">Planned arrival ({Math.round(trip.plan.arrival_pct)}%)</div></div>
-        <div className="fact"><div className="v">{trip.replan_count} of 5</div><div className="l">Re-plans used</div></div>
+        <div className="fact"><div className="v" key={Math.round(trip.position_km || 0)}>km {Math.round(trip.position_km || 0)}</div><div className="l">Position</div></div>
+        <div className="fact"><div className="v" key={trip.clock}>{hm(trip.clock)}</div><div className="l">Clock</div></div>
+        <div className="fact"><div className="v" key={trip.plan.arrival_time}>{hm(trip.plan.arrival_time)}</div><div className="l">Planned arrival ({Math.round(trip.plan.arrival_pct)}%)</div></div>
+        <div className="fact"><div className="v" key={trip.replan_count}>{trip.replan_count} of 5</div><div className="l">Re-plans used</div></div>
       </div>
       <div className="score">
         <div className="lab">Battery<span><b>{Math.round(b)}%</b></span></div>

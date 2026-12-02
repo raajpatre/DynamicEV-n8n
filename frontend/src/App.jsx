@@ -102,11 +102,11 @@ export default function App() {
         <button onClick={reset} disabled={!!busy}>New trip</button>
       </div>
 
-      {error && <div className="banner">{error}</div>}
+      {error && <div className="banner" key={error}>{error}</div>}
 
       <div className={`now ${trip?.pending ? "wait" : trip?.status === "handed_back" ? "bad" : ""}`}>
-        <div className="head">{head}</div>
-        <div className="body">{body}</div>
+        <div className="head" key={head}>{head}</div>
+        <div className="body" key={body}>{body}</div>
         <div className="stepper">
           {STAGES.map((s, i) => (
             <div key={s} className={`st ${i < stage ? "done" : i === stage ? "cur" : ""} ${i === 2 && stage > 2 && !okNeeded ? "skip" : ""}`}>

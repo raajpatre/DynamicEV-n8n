@@ -81,7 +81,8 @@ export default function RouteStrip({ trip }) {
         {route.segments.filter((s) => heavy.has(s.id)).map((s) => (
           <rect key={s.id} x={x(s.from_km)} y={ROAD_Y - 11} width={x(s.to_km) - x(s.from_km)} height="22" fill="var(--stop)" opacity=".8" />
         ))}
-        {pos > 0 && <rect x={L - 8} y={ROAD_Y - 11} width={x(pos) - L + 8} height="22" rx="11" fill="var(--sign)" />}
+        <rect className="driven" x={L - 8} y={ROAD_Y - 11} height="22" rx="11" fill="var(--sign)"
+              style={{ width: `${pos > 0 ? x(pos) - L + 8 : 0}px` }} />
         <line x1={L} y1={ROAD_Y} x2={R} y2={ROAD_Y} stroke="#fff" strokeWidth="2" strokeDasharray="12 10" opacity=".7" />
         {/* towns */}
         {towns.map((t) => (
@@ -127,11 +128,11 @@ export default function RouteStrip({ trip }) {
             );
           } else mark = <circle cx={cx} cy={ROAD_Y - 22} r="4.5" fill="var(--muted)" />;
           return (
-            <g key={c.id}>
+            <g key={`${c.id}-${c.id in planned ? "p" : proposed.has(c.id) ? "x" : backups.has(c.id) ? "b" : "o"}`} className="mark">
               <title>{`${c.name} (km ${c.km}, ${c.power_kw} kW)${ev ? `: ${ev.value}` : ""}`}</title>
               {mark}
               {problem && (
-                <g>
+                <g className="pop">
                   <circle cx={cx + 22} cy="24" r="9" fill={st === "offline" ? "var(--stop)" : "var(--alert)"} />
                   <text x={cx + 22} y="28" textAnchor="middle" className="t-bang">!</text>
                   <rect x={cx + 33} y="16" width={st === "offline" ? 50 : 80} height="16" rx="8" fill={st === "offline" ? "var(--stop)" : "var(--alert)"} />

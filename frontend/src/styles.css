@@ -97,7 +97,6 @@ button.link { background: none; border: 0; padding: 0; color: var(--sign); text-
 .t-kw { font-size: 13px; font-weight: 800; fill: var(--ink); } .t-kwu { font-size: 9px; font-weight: 700; fill: var(--muted); }
 .t-ghat { font-size: 11px; font-weight: 700; fill: #7a6a2e; letter-spacing: .02em; }
 .t-bang { font-size: 12px; font-weight: 800; fill: #fff; } .t-pill { font-size: 10px; font-weight: 800; fill: #fff; }
-.car { transition: transform .8s ease; }
 .pulse { animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .45; } }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .78rem; color: var(--muted); padding: 6px 4px 2px; border-top: 1px solid #eef0ea; margin-top: 4px; }
@@ -134,5 +133,54 @@ button.link { background: none; border: 0; padding: 0; color: var(--sign); text-
 .stone .kmv { padding-top: 6px; line-height: 1.1; } .stone small { display: block; font-size: .65rem; color: var(--muted); }
 .ms .title { font-weight: 800; } .ms .sub { color: var(--muted); font-size: .88rem; } .ms .line { margin: 4px 0; }
 .scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 8px; }
+
+/* ---------------------------------------------------------------- motion
+   One easing for everything, short durations; motion shows what just changed. */
+:root { --ease: cubic-bezier(.2, .8, .2, 1); }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes popIn { 0% { opacity: 0; transform: translateY(10px) scale(.97); } 100% { opacity: 1; transform: none; } }
+@keyframes slideDown { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+@keyframes growX { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes flash { 0% { color: var(--alert); } 100% { color: inherit; } }
+@keyframes markIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@keyframes pop { 0% { transform: scale(0); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }
+
+.sign { animation: slideDown .5s var(--ease) both; }
+.toolbar, .now { animation: fadeUp .45s var(--ease) both; animation-delay: .08s; }
+.grid > * { animation: fadeUp .5s var(--ease) both; animation-delay: .15s; }
+.grid > .side { animation-delay: .22s; }
+.side > * { animation: fadeUp .45s var(--ease) both; }
+
+.now { transition: border-color .4s var(--ease), background-color .4s var(--ease); }
+.now .head, .now .body { animation: fadeUp .35s var(--ease) both; }
+.stepper .st { transition: border-color .45s var(--ease), color .45s var(--ease); }
+.banner { animation: popIn .35s var(--ease) both; }
+
+.msg { animation: fadeUp .35s var(--ease) both; }
+.msg.user { transform-origin: right bottom; }
+.decide { animation: popIn .45s var(--ease) both; }
+.steps ol { animation: fadeIn .25s ease both; }
+.chips button { animation: fadeUp .4s var(--ease) both; }
+.chips button:nth-child(2) { animation-delay: .05s; } .chips button:nth-child(3) { animation-delay: .1s; } .chips button:nth-child(4) { animation-delay: .15s; }
+
+button { transition: background-color .2s ease, border-color .2s ease, transform .12s ease, box-shadow .2s ease, opacity .2s ease; }
+button:hover:not(:disabled) { box-shadow: 0 2px 8px rgba(31, 35, 38, .08); }
+button:active:not(:disabled) { transform: scale(.97); }
+.composer input, .evgrid select, .evgrid input { transition: border-color .2s ease, box-shadow .2s ease; }
+.composer input:focus { border-color: var(--sign); box-shadow: 0 0 0 3px rgba(11, 93, 59, .12); outline: none; }
+.drive details[open] .evgrid, .drive details[open] .warn { animation: fadeUp .3s var(--ease) both; }
+
+.ms { animation: fadeUp .45s var(--ease) both; transition: border-color .3s ease, box-shadow .3s ease; }
+.ms:hover { box-shadow: 0 4px 14px rgba(31, 35, 38, .06); }
+.stone .cap { transition: background-color .5s var(--ease); }
+.score .bar i { transform-origin: left; animation: growX .7s var(--ease) both; animation-delay: .15s; }
+.gauge i { transition: width .8s var(--ease), background-color .6s ease; }
+.fact .v { animation: flash 1.2s ease both; }
+
+.strip .driven { transition: width .8s var(--ease); }
+.strip .car { transition: transform .8s var(--ease); }
+.strip .mark { animation: markIn .45s var(--ease) both; }
+.strip .pop circle { transform-box: fill-box; transform-origin: center; animation: pop .4s var(--ease) both; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
