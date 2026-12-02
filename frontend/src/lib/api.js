@@ -20,9 +20,9 @@ async function call(url, options = {}) {
   return Array.isArray(body) ? body[0] : body;
 }
 
-// Agent workflow, through its Chat Trigger. live=true uses the test URL, so the canvas animates in n8n.
-export function sendChat(sessionId, chatInput, live) {
-  return call(`/n8n/${live ? "webhook-test" : "webhook"}/${CHAT_WEBHOOK_ID}/chat`, {
+// Agent workflow, through its public Chat Trigger. Each reply carries the run id for "Open this run in n8n".
+export function sendChat(sessionId, chatInput) {
+  return call(`/n8n/webhook/${CHAT_WEBHOOK_ID}/chat`, {
     method: "POST", body: JSON.stringify({ action: "sendMessage", sessionId, chatInput }),
   });
 }

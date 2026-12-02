@@ -497,10 +497,9 @@ npm run dev
 Open http://localhost:5173. `.env` already holds your chat id and Agent workflow id (from your export).
 The dev server forwards `/n8n/...` to http://localhost:5678, so no browser CORS problems.
 
-**8.5 The live-demo switch.** Tick **Watch it live in n8n** in the app to use n8n's *test* URL. Then, before each
-message, click **Execute workflow** in the DynAmic — Agent tab: n8n waits for one request, and when you send
-from React you can watch the canvas light up node by node. Without the switch, everything runs on the published
-workflow and every reply has an **Open this run in n8n** link that opens exactly that run.
+**8.5 Showing n8n during the demo.** Every reply in the app has an **Open this run in n8n** link that opens
+exactly that run, with each node's input and output and every tool the agent called, in order. The toolbar
+also links to the Agent workflow itself.
 
 **8.6 Test without using model quota.** `node code/test/mock_n8n.mjs` starts a stand-in for n8n on port 5679 that
 runs the same Code-node files with a scripted agent instead of Gemini. Start the app against it with

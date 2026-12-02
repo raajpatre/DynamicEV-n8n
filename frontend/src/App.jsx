@@ -24,12 +24,10 @@ export default function App() {
   const [trip, setTrip] = useState(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  const [live, setLive] = useState(() => load("dyn.live", false));
   const [autoUpdate, setAutoUpdate] = useState(true);
 
   useEffect(() => { localStorage.setItem("dyn.session", JSON.stringify(sessionId)); }, [sessionId]);
   useEffect(() => { localStorage.setItem("dyn.messages", JSON.stringify(messages.slice(-60))); }, [messages]);
-  useEffect(() => { localStorage.setItem("dyn.live", JSON.stringify(live)); }, [live]);
 
   const refresh = useCallback(async () => {
     try {
@@ -46,15 +44,12 @@ export default function App() {
   const send = async (text) => {
     setError("");
     add({ role: "user", text });
-    setBusy(live ? "Working… watch it run in your n8n tab" : "The agent is working (the free model tier can take 20–40 s)…");
+    setBusy("The agent is working (the free model tier can take 20–40 s)…");
     try {
-      const r = await sendChat(sessionId, text, live);
+      const r = await sendChat(sessionId, text);
       add({ role: "agent", text: r?.output ?? r?.text ?? JSON.stringify(r), steps: r?.steps, executionId: r?.executionId, workflowId: r?.workflowId, gate: r?.gate });
     } catch (e) {
-      const hint = e.status === 404
-        ? live ? " In n8n, open DynAmic — Agent and click Execute workflow first, then send again."
-               : " Is DynAmic — Agent published, with the chat made public (Phase 8)?"
-        : "";
+      const hint = e.status === 404 ? " Is DynAmic — Agent published, with the chat made public (Phase 8)?" : "";
       add({ role: "error", text: `That didn't work: ${e.message}.${hint}` });
     } finally {
       setBusy("");
@@ -93,11 +88,7 @@ export default function App() {
       </header>
 
       <div className="toolbar">
-        <label className="check" title="Uses n8n's test URL, so the Agent canvas lights up node by node">
-          <input type="checkbox" checked={live} onChange={(e) => setLive(e.target.checked)} />
-          Watch it live in n8n
-        </label>
-        {live && <span className="hint">Before each message: in n8n, open <a href={agentUrl()} target="_blank" rel="noreferrer">DynAmic — Agent</a> and click <b>Execute workflow</b>.</span>}
+        <a className="hint" href={agentUrl()} target="_blank" rel="noreferrer">Open the agent workflow in n8n</a>
         <span className="spacer" />
         <button onClick={reset} disabled={!!busy}>New trip</button>
       </div>
