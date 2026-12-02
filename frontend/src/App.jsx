@@ -102,7 +102,7 @@ export default function App() {
             {phase === "drive" && <Drive trip={trip} busy={!!busy} onDrive={onDrive} />}
             {phase === "decide" && <Decide trip={trip} busy={!!busy} onAnswer={(a) => send(a, "drive")} />}
             {phase === "arrived" && <Arrived trip={trip} onRestart={reset} />}
-            {phase === "handed_back" && <HandedBack onRestart={reset} />}
+            {phase === "handed_back" && <HandedBack trip={trip} onRestart={reset} />}
           </div>
         </div>
         <Chat messages={messages} busy={busy} onSend={(t) => send(t)} onReset={reset} canReset={messages.length > 0 || !!trip} />

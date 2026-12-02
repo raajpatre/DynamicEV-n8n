@@ -298,6 +298,11 @@ button.big { padding: 12px 22px; font-size: 1.02rem; border-radius: 10px; }
 .delta { color: var(--muted); }
 @media (max-width: 640px) { .compare { grid-template-columns: 1fr; } .compare .arrow { display: none; } }
 
+.final { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.final-head { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.final-head .h { font-size: .78rem; color: var(--muted); font-weight: 700; }
+.problems { font-size: .88rem; color: var(--stop); background: #fbe4e1; border-radius: 8px; padding: 8px 10px; margin-bottom: 12px; }
+
 /* arrived */
 .arrived { border: 2px solid var(--ok); }
 

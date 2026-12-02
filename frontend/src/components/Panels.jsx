@@ -268,12 +268,29 @@ export function Arrived({ trip, onRestart }) {
     </div>
   );
 }
-export function HandedBack({ onRestart }) {
+export function HandedBack({ trip, onRestart }) {
+  const p = trip?.plan;
+  const pos = Math.round(trip?.position_km || 0);
+  const ahead = (p?.stops || []).filter((s) => s.km >= pos && !(trip.completed || []).includes(s.charger_id));
+  const problems = (trip?.events || []).filter((e) => e.kind === "charger" && e.value !== "available")
+    .map((e) => `${corridor.chargers.find((c) => c.id === e.target)?.name || e.target} ${e.value === "offline" ? "offline" : `queue ${e.wait_min} min`}`);
   return (
     <div className="panel decide-big">
       <div className="kicker warn">Over to you</div>
       <h2>The agent handed the trip back to you</h2>
-      <p className="lead">Things kept going wrong and it has used all 5 changes it's allowed to make, so it stopped instead of guessing. Its last plan is on the map; you decide from here.</p>
+      <p className="lead">Things kept going wrong and it has used all 5 changes it's allowed to make, so it stopped instead of guessing.
+        Here is its last plan; you decide from here.</p>
+      {p && (
+        <div className="final">
+          <div className="final-head">
+            <div><div className="h">You are at</div><b>km {pos}</b> · {Math.round(trip.battery_pct)}% · {hm(trip.clock)}</div>
+            <div><div className="h">Last plan arrives</div><b>{hm(p.arrival_time)}</b> with {Math.round(p.arrival_pct)}%</div>
+            <div><div className="h">Stops still ahead</div><b>{ahead.length || "none"}</b></div>
+          </div>
+          {problems.length > 0 && <div className="problems">Reported on the road: {problems.join(" · ")}</div>}
+          <StopList trip={trip} />
+        </div>
+      )}
       <div className="actions"><button className="primary big" onClick={onRestart}>Plan a new trip</button></div>
     </div>
   );
