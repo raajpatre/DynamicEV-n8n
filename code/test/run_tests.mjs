@@ -137,11 +137,10 @@ test("approval gate: 'yes' is handled in code, then apply_change", () => {
 test("simulator charges at the new stop and the car arrives", () => {
   const r = simulate({ "Drive to km": 352, "Event": "No event" });
   assert.match(r.message, /charged at Channarayapatna Dhaba Charger/);
-  const t = db.trips[0]; assert.equal(t.status, "arrived"); assert.ok(t.battery_pct > 20);
+  const t = db.trips.find((x) => x.session_id === "chat-1"); assert.equal(t.status, "arrived"); assert.ok(t.battery_pct > 20);
 });
 test("re-plan limit: after 5 changes the agent must hand back", () => {
-  for (let i = 0; i < 5; i++) db.trips[0].replan_count = i;
-  db.trips[0].replan_count = 5;
+  db.trips.find((x) => x.session_id === "chat-1").replan_count = 5;
   assert.equal(callTool("propose_change", { change_kind: "replan", reason: "test" }).handed_back, true);
 });
 test("tell-agent nodes read the Tools workflow's { result }", () => {
