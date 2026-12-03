@@ -339,7 +339,7 @@ JavaScript core is a port of its planner and is tested against it.
 | Member | Contribution |
 | --- | --- |
 | Sk Izaz Ahmed | Agent loop and drive simulator; built the n8n workflows, the approval gate and the Data Tables |
-| Raaj Patre | Front end (Streamlit and React); project proposal |
+| Raaj Patre | Front end (React); project proposal |
 | Rachana Adhikary | Core maths (range, reserve, stop planner, scores) and the tool layer with the demo data |
 
 Built with [n8n](https://n8n.io), Google Gemini Flash through [Google AI Studio](https://aistudio.google.com),
